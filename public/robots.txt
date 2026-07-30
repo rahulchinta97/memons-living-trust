@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# The admin panel and the raw data file must never appear in search results.
+# The admin is password-protected, but an indexed login page invites attacks.
+Disallow: /admin/
+Disallow: /data/
+Disallow: /inc/
+
+# TODO: update the domain here and in astro.config.mjs once DNS is pointed.
+Sitemap: https://memonslivingtrust.com/sitemap.xml

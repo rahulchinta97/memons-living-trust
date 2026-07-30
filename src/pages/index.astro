@@ -1,0 +1,383 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import Icon from '../components/Icon.astro';
+import {
+  office,
+  communities,
+  allAvailableUnits,
+  rentRange,
+  bedroomRange,
+  availableUnits,
+  formatRent,
+  telHref,
+} from '../data/communities.js';
+
+const open = allAvailableUnits();
+// Only units with a published rent contribute to the headline range.
+const allRents = communities
+  .flatMap((c) => c.units.map((u) => u.rent))
+  .filter((r) => typeof r === 'number');
+const low = formatRent(Math.min(...allRents));
+const high = formatRent(Math.max(...allRents));
+const allBeds = [...new Set(
+  communities.flatMap((c) => c.units.map((u) => u.bedrooms)).filter((b) => typeof b === 'number')
+)].sort();
+
+const cards = communities.map((c) => {
+  const r = rentRange(c);
+  const b = bedroomRange(c);
+  return {
+    ...c,
+    rentMin: r.min,
+    bedsAll: b.all,
+    bedsLabel: b.min === null ? null : b.min === b.max ? `${b.min} bed` : `${b.min}–${b.max} bed`,
+    openCount: availableUnits(c).length,
+  };
+});
+
+const hero = communities[0];
+const nProps = communities.length;
+// Total individually rentable homes/plans across the portfolio.
+const nUnits = communities.reduce((sum, c) => sum + c.units.length, 0);
+
+const why = [
+  { icon: 'phone', title: 'You reach the owners', body: 'No call centre and no leasing agent working on commission. The number on this page rings the office that holds the deeds.' },
+  { icon: 'wrench', title: 'Maintenance in-house', body: 'Repairs are handled by the same people who rent you the unit. You call one number for everything.' },
+  { icon: 'shield', title: 'Deposits held properly', body: 'The deposit is set per unit and listed on every floor plan. No resort fees, no surprise charges at move-out.' },
+  { icon: 'clock', title: 'Answers in two days', body: 'A person reads your application. If something needs explaining, they call and ask instead of declining quietly.' },
+];
+---
+
+<BaseLayout
+  title="Rental Homes in Pasadena TX | Memons Living Trust"
+  description={`Four rental communities in Pasadena, Texas, managed by one family. ${open.length} units open now, ${low} to ${high} a month. Call the office at ${office.phones[0]}.`}
+  transparentHeader={true}
+>
+  <!-- HERO ------------------------------------------------------------- -->
+  <section class="hero">
+    <div class="hero__bg">
+      <img
+        src={hero.heroImage}
+        alt=""
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+        decoding="async"
+      />
+      <span class="hero__scrim"></span>
+    </div>
+
+    <div class="wrap hero__inner">
+      <p class="hero__eyebrow">Pasadena &middot; Southeast Houston</p>
+      <h1 class="hero__h1">{nProps} properties.<br />One family that answers the phone.</h1>
+      <p class="hero__lead">
+        Townhouses, single-level homes and {nUnits} rental houses across Pasadena,
+        Deer Park and La Porte — managed by the same office for decades.
+        {' '}{open.length} units are open right now, from {low} a month.
+      </p>
+
+      <!-- Search bar over the hero: the portal convention, and genuinely the
+           fastest route to the thing renters want. Submits to /availability
+           with the filters pre-applied. -->
+      <form class="hsearch" action="/availability" method="get">
+        <div class="hsearch__field">
+          <label for="h-community">Community</label>
+          <select id="h-community" name="community" class="hsearch__input">
+            <option value="">All {nProps} properties</option>
+            {communities.map((c) => <option value={c.slug}>{c.name}</option>)}
+          </select>
+        </div>
+        <div class="hsearch__field">
+          <label for="h-beds">Bedrooms</label>
+          <select id="h-beds" name="beds" class="hsearch__input">
+            <option value="any">Any</option>
+            {allBeds.map((b) => <option value={b}>{b} bedroom{b === 1 ? '' : 's'}</option>)}
+          </select>
+        </div>
+        <div class="hsearch__field">
+          <label for="h-max">Max rent</label>
+          <select id="h-max" name="max" class="hsearch__input">
+            <option value="any">Any rent</option>
+            <option value="1100">Up to $1,100</option>
+            <option value="1300">Up to $1,300</option>
+            <option value="1500">Up to $1,500</option>
+            <option value="1800">Up to $1,800</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn--call hsearch__go">
+          <Icon name="search" class="ic" />
+          Search available units
+        </button>
+      </form>
+
+      <p class="hero__alt">
+        Or <a href={telHref(office.phones[0])}>call the office on {office.phones[0]}</a> and
+        someone will tell you what is open today.
+      </p>
+    </div>
+  </section>
+
+  <!-- COMMUNITIES ------------------------------------------------------- -->
+  <section class="section section--cloud">
+    <div class="wrap">
+      <div class="shead shead--center">
+        <span class="shead__eyebrow">The properties</span>
+        <h2>{nProps} properties across Southeast Houston</h2>
+        <p>
+          Every property the trust manages. Rent shown is the lowest current
+          plan at each — the single-family houses are priced individually, so
+          call the office for those.
+        </p>
+      </div>
+
+      <ul class="grid grid--2 home__cards">
+        {cards.map((c) => (
+          <li><PropertyCard mode="community" community={c} /></li>
+        ))}
+      </ul>
+
+      <p class="center home__all">
+        <a class="btn btn--quiet" href="/communities">See all {nProps} properties</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- WHY ---------------------------------------------------------------- -->
+  <section class="section section--white">
+    <div class="wrap">
+      <div class="shead shead--center">
+        <span class="shead__eyebrow">What renting here involves</span>
+        <h2>A landlord, not a management company</h2>
+        <p>
+          There is no application portal and no online rent-bidding. Here is
+          what that actually means for you.
+        </p>
+      </div>
+
+      <ul class="why">
+        {why.map((w) => (
+          <li class="why__item">
+            <span class="why__icon"><Icon name={w.icon} class="ic" /></span>
+            <h3 class="why__title">{w.title}</h3>
+            <p class="why__body">{w.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- AVAILABILITY STRIP -------------------------------------------------- -->
+  <section class="section strip">
+    <div class="wrap strip__inner">
+      <div>
+        <h2 class="strip__h">{open.length} units are open right now</h2>
+        <p class="strip__p">
+          Everything available across all {nProps} properties, in one sortable
+          list. Rents run {low} to {high} a month.
+        </p>
+      </div>
+      <div class="strip__actions">
+        <a class="btn btn--call" href="/availability">See what's available</a>
+        <a class="btn btn--ghost" href={telHref(office.phones[0])}>
+          <Icon name="phone" class="ic" /> Call the office
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFFICE -------------------------------------------------------------- -->
+  <section class="section section--white">
+    <div class="wrap office">
+      <div class="office__text">
+        <span class="shead__eyebrow">The office</span>
+        <h2>{office.address}</h2>
+        <p class="office__addr">{office.city}, {office.state} {office.zip}</p>
+        <p>
+          Walk in during office hours, or call before you drive out. Both
+          numbers reach the same desk.
+        </p>
+        <div class="office__btns">
+          <a class="btn btn--primary" href="/contact">Send the office a message</a>
+          <a class="btn btn--quiet" href="/apply">How to apply</a>
+        </div>
+      </div>
+
+      <ul class="office__list card">
+        {office.phones.map((p) => (
+          <li>
+            <Icon name="phone" class="ic" />
+            <a class="data" href={telHref(p)}>{p}</a>
+          </li>
+        ))}
+        {office.emails.map((e) => (
+          <li>
+            <Icon name="mail" class="ic" />
+            <a href={`mailto:${e}`}>{e}</a>
+          </li>
+        ))}
+        <li>
+          <Icon name="clock" class="ic" />
+          <span>{office.hours[0].days}, {office.hours[0].time}</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* HERO ------------------------------------------------------------------ */
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 40rem;
+    padding-top: calc(var(--hdr-h) + var(--s-7));
+    padding-bottom: var(--s-8);
+    isolation: isolate;
+  }
+  @media (min-width: 768px) { .hero { min-height: 46rem; } }
+
+  .hero__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .hero__bg img { width: 100%; height: 100%; object-fit: cover; }
+  .hero__scrim {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(12,48,84,0.72) 0%, rgba(12,48,84,0.55) 45%, rgba(12,48,84,0.78) 100%);
+  }
+
+  .hero__inner { position: relative; color: #fff; }
+  .hero__eyebrow {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--signal-soft);
+    margin-bottom: var(--s-3);
+  }
+  .hero__h1 {
+    color: #fff;
+    max-width: 20ch;
+    margin-bottom: var(--s-4);
+    text-shadow: 0 2px 20px rgba(0,0,0,0.25);
+  }
+  .hero__lead {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.92);
+    max-width: 46ch;
+    margin-bottom: var(--s-6);
+  }
+
+  .hsearch {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-3);
+    background: rgba(255,255,255,0.97);
+    padding: var(--s-4);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--sh-xl);
+    max-width: 60rem;
+  }
+  @media (min-width: 768px) {
+    .hsearch {
+      grid-template-columns: repeat(3, 1fr) auto;
+      align-items: end;
+      gap: var(--s-4);
+      padding: var(--s-5);
+    }
+  }
+  .hsearch__field { min-width: 0; }
+  .hsearch__field label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: var(--s-2);
+  }
+  .hsearch__input {
+    width: 100%;
+    font-family: var(--font-body); font-size: 1rem;
+    color: var(--ink); background: var(--white);
+    border: 1px solid var(--limestone-deep);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.9rem;
+    min-height: 46px;
+  }
+  .hsearch__input:focus-visible { border-color: var(--brick); }
+  .hsearch__go :global(.ic) { width: 1.05rem; height: 1.05rem; }
+
+  .hero__alt {
+    margin: var(--s-5) 0 0;
+    font-size: var(--t-small);
+    color: rgba(255,255,255,0.88);
+    max-width: none;
+  }
+  .hero__alt a { color: #fff; font-weight: 600; }
+
+  /* CARDS ------------------------------------------------------------------ */
+  .home__cards { margin-bottom: var(--s-6); }
+  @media (min-width: 1024px) {
+    .home__cards { grid-template-columns: repeat(3, 1fr); gap: var(--s-5); }
+  }
+  .home__all { margin: 0; }
+
+  /* WHY -------------------------------------------------------------------- */
+  .why {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: var(--s-5);
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) { .why { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .why { grid-template-columns: repeat(4, 1fr); } }
+  .why__item { margin: 0; text-align: center; }
+  .why__icon {
+    display: grid; place-items: center;
+    width: 3.5rem; height: 3.5rem;
+    margin: 0 auto var(--s-4);
+    border-radius: var(--radius);
+    background: var(--haze);
+    color: var(--brick);
+    border: 1px solid var(--limestone);
+  }
+  .why__icon :global(.ic) { width: 1.6rem; height: 1.6rem; }
+  .why__title { font-size: 1.05rem; margin-bottom: var(--s-2); }
+  .why__body { font-size: var(--t-small); color: var(--ink-muted); margin: 0; }
+
+  /* STRIP ------------------------------------------------------------------ */
+  .strip { background: var(--oak); color: #d3e0ec; }
+  .strip__inner {
+    display: grid; gap: var(--s-5);
+    grid-template-columns: 1fr;
+    align-items: center;
+  }
+  @media (min-width: 900px) { .strip__inner { grid-template-columns: 1fr auto; gap: var(--s-7); } }
+  .strip__h { color: #fff; margin-bottom: var(--s-2); }
+  .strip__p { color: rgba(255,255,255,0.8); margin: 0; }
+  .strip__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  .strip__actions :global(.ic) { width: 1rem; height: 1rem; }
+
+  /* OFFICE ----------------------------------------------------------------- */
+  .office {
+    display: grid; gap: var(--s-6);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 900px) { .office { grid-template-columns: 1.2fr 0.8fr; gap: var(--s-7); } }
+  .office__addr { color: var(--ink-muted); margin-bottom: var(--s-4); }
+  .office__btns { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+
+  .office__list { list-style: none; margin: 0; padding: var(--s-2) var(--s-4); }
+  .office__list li {
+    display: flex; align-items: center; gap: var(--s-3);
+    padding: var(--s-2) 0;
+    margin: 0;
+    min-height: 48px;
+    border-bottom: 1px solid var(--limestone);
+    font-size: var(--t-small);
+  }
+  .office__list li a { display: inline-block; padding: 0.6rem 0; }
+  .office__list li:last-child { border-bottom: 0; }
+  .office__list :global(.ic) { width: 1.1rem; height: 1.1rem; color: var(--brick); flex: none; }
+  .office__list a { text-decoration: none; font-weight: 600; }
+  .office__list a:hover { text-decoration: underline; }
+</style>

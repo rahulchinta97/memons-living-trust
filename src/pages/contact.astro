@@ -1,0 +1,427 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import Icon from '../components/Icon.astro';
+import { office, communities, telHref } from '../data/communities.js';
+
+// Office coordinates. TODO: confirm the exact pin for 3810 Bogota Drive.
+const officeCoords = { lat: 29.6486, lng: -95.1099 };
+
+/*
+ * WHICH HOST IS THIS BUILD FOR?
+ *
+ * true  = Netlify. The contact form uses Netlify Forms: submissions are
+ *         captured by Netlify and emailed to you. No PHP, no mailbox, no SPF.
+ *         Netlify sets NETLIFY=true during its build automatically.
+ * false = Hostinger. The form posts to /send-inquiry.php.
+ *
+ * Auto-detects, so no manual switching between deploys.
+ */
+const USE_NETLIFY_FORMS = process.env.NETLIFY === 'true';
+
+// Netlify redirects back with ?sent=1 after a no-JS submission.
+const justSent = Astro.url.searchParams.get('sent') === '1';
+---
+
+<BaseLayout
+  title="Contact the office — Memons Living Trust, Pasadena TX"
+  description={`Call ${office.phones[0]} or ${office.phones[1]}, or email the office. Memons Living Trust, ${office.address}, ${office.city}, ${office.state} ${office.zip}.`}
+>
+  <PageHero
+    eyebrow="Contact"
+    title="Reach the office"
+    lead="Calling is faster than the form. Someone is at the desk during office hours and can tell you what is open today."
+    crumbs={[{ href: '/', label: 'Home' }, { label: 'Contact' }]}
+  />
+
+  <section class="section">
+    <div class="wrap ct">
+      <div class="ct__info">
+        <div class="ct__card">
+          <h2 class="ct__h">Phone</h2>
+          <div class="ct__btns">
+            {office.phones.map((p) => (
+              <a class="btn btn--call btn--block" href={telHref(p)}>
+                <Icon name="phone" class="ic" /> {p}
+              </a>
+            ))}
+          </div>
+          <p class="ct__fax data">Fax {office.fax}</p>
+        </div>
+
+        <div class="ct__card">
+          <h2 class="ct__h">Email</h2>
+          <ul class="ct__list">
+            {office.emails.map((e) => (
+              <li><Icon name="mail" class="ic" /><a href={`mailto:${e}`}>{e}</a></li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="ct__card">
+          <h2 class="ct__h">Office</h2>
+          <address class="ct__addr">
+            <Icon name="pin" class="ic" />
+            <span>{office.address}<br />{office.city}, {office.state} {office.zip}</span>
+          </address>
+          <h3 class="ct__sub">Office hours</h3>
+          <ul class="ct__hours">
+            {office.hours.map((h) => (
+              <li><span>{h.days}</span><span class="data">{h.time}</span></li>
+            ))}
+          </ul>
+          <p class="ct__note">Hours are a placeholder. Call before you drive out.</p>
+        </div>
+      </div>
+
+      <div class="ct__form">
+        <div class="ct__card ct__card--form">
+          <h2>Send a message</h2>
+          <p class="ct__lead">
+            Every field marked required has to be filled in before this will
+            send. Expect a reply within one business day.
+          </p>
+
+          <!--
+            The form works on both hosts, chosen by USE_NETLIFY_FORMS above.
+
+            Netlify:   data-netlify makes Netlify capture the submission and
+                       email it. No PHP, no mailbox, no SPF setup.
+            Hostinger: posts to /send-inquiry.php instead.
+
+            Either way action/method are real, so the form still submits with
+            JavaScript disabled. `novalidate` is applied by script rather than
+            in the markup, so a no-JS visitor keeps the browser's own required
+            field checks instead of getting none.
+          -->
+          <form
+            id="inquiry"
+            name="inquiry"
+            action={USE_NETLIFY_FORMS ? '/contact/?sent=1' : '/send-inquiry.php'}
+            method="post"
+            data-netlify={USE_NETLIFY_FORMS ? 'true' : undefined}
+            netlify-honeypot={USE_NETLIFY_FORMS ? 'company' : undefined}
+          >
+            {USE_NETLIFY_FORMS && <input type="hidden" name="form-name" value="inquiry" />}
+            <div class="field" data-field>
+              <label for="i-name">Your name <span aria-hidden="true">*</span></label>
+              <input class="input" id="i-name" name="name" type="text"
+                     autocomplete="name" required aria-describedby="e-name" />
+              <p class="error" id="e-name">Enter your name so the office knows who is calling back.</p>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-phone">Phone number <span aria-hidden="true">*</span></label>
+              <input class="input" id="i-phone" name="phone" type="tel"
+                     autocomplete="tel" inputmode="tel" required aria-describedby="e-phone" />
+              <p class="error" id="e-phone">Enter a phone number with 10 to 15 digits, like 713-555-0134.</p>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-email">Email</label>
+              <input class="input" id="i-email" name="email" type="email"
+                     autocomplete="email" aria-describedby="e-email h-email" />
+              <span class="hint" id="h-email">Optional. Add one if you would rather be emailed than called.</span>
+              <p class="error" id="e-email">This email address is missing an @ or a domain. Check it and try again.</p>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-community">Community you are interested in</label>
+              <select class="input" id="i-community" name="community">
+                <option value="">No preference — tell me what is open</option>
+                {communities.map((c) => (
+                  <option value={c.slug}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-beds">Bedrooms needed <span aria-hidden="true">*</span></label>
+              <select class="input" id="i-beds" name="bedrooms" required aria-describedby="e-beds">
+                <option value="">Choose a number</option>
+                <option value="1">1 bedroom</option>
+                <option value="2">2 bedrooms</option>
+                <option value="3">3 bedrooms</option>
+                <option value="4">4 bedrooms</option>
+              </select>
+              <p class="error" id="e-beds">Choose how many bedrooms you need.</p>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-date">Move-in date <span aria-hidden="true">*</span></label>
+              <input class="input" id="i-date" name="moveIn" type="date"
+                     min={new Date().toISOString().slice(0, 10)}
+                     required aria-describedby="e-date" />
+              <p class="error" id="e-date">Choose a move-in date from today onwards. An estimate is fine.</p>
+            </div>
+
+            <div class="field" data-field>
+              <label for="i-msg">Message</label>
+              <!-- Matches the 4000-char cap the PHP mailer enforces, so the
+                   browser stops it before a silent server-side truncation. -->
+              <textarea class="input" id="i-msg" name="message" rows="5"
+                        maxlength="4000" aria-describedby="h-msg"></textarea>
+              <span class="hint" id="h-msg">Anything else the office should know — pets, parking, a specific floor plan.</span>
+            </div>
+
+            <div class="hp" aria-hidden="true">
+              <label for="i-company">Company</label>
+              <input id="i-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <button type="submit" class="btn btn--call btn--block">Send this message</button>
+
+            <!-- Pre-filled when Netlify redirects back after a no-JS submit,
+                 so those visitors get confirmation too. -->
+            <p role="status" aria-live="polite" id="form-status"
+               class:list={['form__status', justSent && 'is-good']}>
+              {justSent && 'Message sent. The office will reply within one business day.'}
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--white">
+    <div class="wrap">
+      <div class="shead">
+        <span class="shead__eyebrow">Find the office</span>
+        <h2>{office.address}</h2>
+      </div>
+      <MapEmbed
+        lat={officeCoords.lat}
+        lng={officeCoords.lng}
+        label="the Memons Living Trust office"
+        address={`${office.address}, ${office.city}, ${office.state} ${office.zip}`}
+      />
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ USE_NETLIFY_FORMS, justSent }}>
+  /*
+   * Where the form posts:
+   *   Netlify   -> "/" with a form-name field. Netlify intercepts it, stores
+   *                the submission and emails it. No server code needed.
+   *   Hostinger -> /send-inquiry.php
+   *
+   * Note: neither runs under `npm run dev` or `npm run preview`, so submitting
+   * locally shows the "call the office" fallback. That is expected — it works
+   * once deployed.
+   */
+  const ENDPOINT = USE_NETLIFY_FORMS ? '/' : '/send-inquiry.php';
+
+  const form = document.getElementById('inquiry');
+  const status = document.getElementById('form-status');
+
+  // Take over validation only once JS is running. Without this line a no-JS
+  // visitor would get no validation at all; with it, they fall back to the
+  // browser's native required-field checks and a normal form POST.
+  form.setAttribute('novalidate', '');
+
+  const rules = {
+    'i-name': (v) => v.trim().length > 0,
+    // 10 digits (US) up to 15 (E.164 max). 30 digits is a typo, not a number.
+    'i-phone': (v) => {
+      const d = v.replace(/\D/g, '').length;
+      return d >= 10 && d <= 15;
+    },
+    // Rejects consecutive dots and a leading/trailing dot in the domain,
+    // which the previous pattern let through (test@test..com).
+    'i-email': (v) =>
+      v.trim() === '' ||
+      /^[^\s@.]+(?:\.[^\s@.]+)*@[^\s@.]+(?:\.[^\s@.]+)+$/.test(v.trim()),
+    'i-beds': (v) => v !== '',
+    // A move-in date in the past is almost always a typo. Allow today onward.
+    'i-date': (v) => {
+      if (v === '') return false;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const picked = new Date(v + 'T00:00:00');
+      return !Number.isNaN(picked.getTime()) && picked >= today;
+    },
+  };
+
+  function validateField(id) {
+    const el = document.getElementById(id);
+    if (!el) return true;
+    const ok = rules[id](el.value);
+    const field = el.closest('[data-field]');
+    field.classList.toggle('field--invalid', !ok);
+    el.setAttribute('aria-invalid', String(!ok));
+    return ok;
+  }
+
+  Object.keys(rules).forEach((id) => {
+    const el = document.getElementById(id);
+    // Validate on blur, then live once the field has been touched.
+    el.addEventListener('blur', () => validateField(id));
+    el.addEventListener('input', () => {
+      if (el.closest('[data-field]').classList.contains('field--invalid')) {
+        validateField(id);
+      }
+    });
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const results = Object.keys(rules).map(validateField);
+
+    if (results.includes(false)) {
+      const firstBad = form.querySelector('.field--invalid .input');
+      status.textContent = 'Some fields still need fixing. The first one is highlighted below.';
+      status.className = 'form__status is-bad';
+      if (firstBad) firstBad.focus();
+      return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    status.textContent = 'Sending your message…';
+    status.className = 'form__status';
+
+    try {
+      // Netlify Forms expects url-encoded data; the PHP mailer accepts either.
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: USE_NETLIFY_FORMS
+          ? { 'Content-Type': 'application/x-www-form-urlencoded' }
+          : { Accept: 'application/json' },
+        body: USE_NETLIFY_FORMS
+          ? new URLSearchParams(new FormData(form)).toString()
+          : new FormData(form),
+      });
+
+      // The server re-validates. If it rejects a field, mark that field so the
+      // message points at the thing to fix rather than failing generically.
+      if (res.status === 422) {
+        const data = await res.json().catch(() => ({}));
+        const map = {
+          name: 'i-name', phone: 'i-phone', email: 'i-email',
+          bedrooms: 'i-beds', moveIn: 'i-date',
+        };
+        (data.fields || []).forEach((f) => {
+          const el = document.getElementById(map[f]);
+          if (el) {
+            el.closest('[data-field]').classList.add('field--invalid');
+            el.setAttribute('aria-invalid', 'true');
+          }
+        });
+        status.textContent = 'Some fields still need fixing. The first one is highlighted below.';
+        status.className = 'form__status is-bad';
+        const firstBad = form.querySelector('.field--invalid .input');
+        if (firstBad) firstBad.focus();
+        return;
+      }
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      form.reset();
+      status.textContent = 'Message sent. The office will reply within one business day.';
+      status.className = 'form__status is-good';
+    } catch (err) {
+      status.innerHTML =
+        'That message did not send. Call the office at ' +
+        '<a class="data" href="tel:+17135577547">713-557-7547</a> instead.';
+      status.className = 'form__status is-bad';
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // Prefill the community when arriving from a detail page's inquiry panel.
+  const preset = new URLSearchParams(location.search).get('community');
+  if (preset) {
+    const sel = document.getElementById('i-community');
+    if ([...sel.options].some((o) => o.value === preset)) sel.value = preset;
+  }
+</script>
+
+<style>
+  .ct {
+    display: grid;
+    gap: var(--s-5);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .ct { grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--s-6); }
+  }
+  .ct__info { display: grid; gap: var(--s-4); min-width: 0; }
+  .ct__form { min-width: 0; }
+
+  .ct__card {
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    padding: var(--s-4);
+  }
+  .ct__card--form { padding: var(--s-5); }
+  .ct__card--form h2 { font-size: var(--t-heading); }
+
+  .ct__h {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: var(--s-3);
+  }
+  .ct__sub {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: var(--s-4) 0 var(--s-2);
+  }
+  .ct__lead { font-size: var(--t-small); color: var(--ink-muted); margin-bottom: var(--s-5); }
+
+  .ct__btns { display: grid; gap: var(--s-2); }
+  .ct__btns :global(.ic) { width: 1rem; height: 1rem; }
+  .ct__fax { font-size: var(--t-xs); color: var(--ink-muted); margin: var(--s-3) 0 0; }
+
+  .ct__list { list-style: none; margin: 0; padding: 0; }
+  .ct__list li {
+    display: flex; align-items: center; gap: var(--s-2);
+    margin-bottom: 0; font-size: var(--t-small);
+    min-height: 46px;
+  }
+  .ct__list :global(.ic) { width: 1rem; height: 1rem; color: var(--brick); flex: none; }
+  .ct__list a {
+    text-decoration: none; font-weight: 600;
+    display: inline-block; padding: 0.7rem 0;
+    word-break: break-word;
+  }
+  .ct__list a:hover { text-decoration: underline; }
+
+  .ct__addr {
+    display: flex; align-items: flex-start; gap: var(--s-2);
+    font-style: normal; font-size: var(--t-small); line-height: 1.7;
+  }
+  .ct__addr :global(.ic) { width: 1rem; height: 1rem; color: var(--brick); flex: none; margin-top: 0.35rem; }
+
+  .ct__hours { list-style: none; margin: 0; padding: 0; }
+  .ct__hours li {
+    display: flex; justify-content: space-between; gap: var(--s-3);
+    font-size: var(--t-small);
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--limestone);
+    margin: 0;
+  }
+  .ct__note { font-size: var(--t-xs); color: var(--ink-muted); margin: var(--s-3) 0 0; }
+
+  /* Honeypot: off-screen rather than display:none, since many bots skip
+     display:none fields but still fill these. */
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .hp input { font-size: 16px; }
+
+  .form__status {
+    margin: var(--s-4) 0 0;
+    font-size: var(--t-small); font-weight: 600;
+    min-height: 1.4em;
+  }
+  .form__status.is-bad { color: #a32a1a; }
+  .form__status.is-good { color: #3d7a1f; }
+</style>

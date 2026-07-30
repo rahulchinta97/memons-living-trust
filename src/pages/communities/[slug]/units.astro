@@ -1,0 +1,205 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Icon from '../../../components/Icon.astro';
+import {
+  communities,
+  formatRent,
+  formatDate,
+  STATUS_LABEL,
+  office,
+  telHref,
+  availableUnits,
+} from '../../../data/communities.js';
+
+export function getStaticPaths() {
+  return communities.map((c) => ({ params: { slug: c.slug }, props: { community: c } }));
+}
+
+const { community: c } = Astro.props;
+const open = availableUnits(c);
+const houses = c.isHouseCollection === true;
+const noun = houses ? 'houses' : 'plans';
+---
+
+<BaseLayout
+  title={houses
+    ? `${c.shortName ?? c.name} Homes | Memons Living Trust`
+    : `${c.shortName ?? c.name} Floor Plans | Memons Living Trust`}
+  description={houses
+    ? `Every house in the ${c.name} portfolio, by address. ${open.length} open now. Call ${office.phones[0]} for rent, size and availability.`
+    : `Every floor plan at ${c.name}: bedrooms, bathrooms, square footage, rent and deposit. ${open.length} open now. Call ${office.phones[0]}.`}
+  ogImage={`/images/og/${c.slug}.svg`}
+>
+  <PageHero
+    eyebrow={houses ? 'The houses' : 'Floor plans'}
+    title={`${c.units.length} ${noun} at ${c.name}`}
+    lead={houses
+      ? 'Each house is rented on its own lease. Rent, size and availability are set per address — call the office with the one you are interested in.'
+      : 'Rent and deposit are per month and per unit. Square footage is approximate. Availability changes — call to confirm before you make plans around a date.'}
+    crumbs={[
+      { href: '/', label: 'Home' },
+      { href: '/communities', label: 'Properties' },
+      { href: `/communities/${c.slug}`, label: c.shortName },
+      { label: 'Floor plans' },
+    ]}
+  />
+
+  <section class="section">
+    <div class="wrap">
+      <div class="plans">
+        {c.units.map((u) => (
+          <article class="plan">
+            <div class="plan__media">
+              <span class="ph ph--4x3">
+                <img src={u.floorPlanImage} alt={u.floorPlanAlt} width="1000" height="750"
+                     loading="lazy" decoding="async" sizes="(min-width: 768px) 320px, 92vw" />
+              </span>
+              <span class={`badge badge--${u.status} plan__badge`}>{STATUS_LABEL[u.status]}</span>
+            </div>
+
+            <div class="plan__body">
+              <div class="plan__top">
+                <h2 class="plan__name">{u.floorPlanName}</h2>
+                <span class={`plan__rent data ${typeof u.rent === 'number' ? '' : 'plan__rent--call'}`}>
+                  {typeof u.rent === 'number'
+                    ? <>{formatRent(u.rent)}<small>/mo</small></>
+                    : 'Call for rent'}
+                </span>
+              </div>
+
+              {u.streetCity && <p class="plan__where">{u.streetCity}</p>}
+
+              <ul class="specs plan__specs">
+                {typeof u.bedrooms === 'number' ? (
+                  <>
+                    <li><Icon name="bed" /> <b>{u.bedrooms}</b> bed</li>
+                    <li><Icon name="bath" /> <b>{u.bathrooms}</b> bath</li>
+                    <li><Icon name="area" /> <b>{u.squareFeet.toLocaleString('en-US')}</b> sq ft</li>
+                  </>
+                ) : (
+                  <li><Icon name="phone" /> <b>Call for size, layout and rent</b></li>
+                )}
+              </ul>
+
+              <dl class="plan__meta">
+                <div>
+                  <dt>Deposit</dt>
+                  <dd class="data">{typeof u.deposit === 'number' ? formatRent(u.deposit) : 'Ask the office'}</dd>
+                </div>
+                <div>
+                  <dt>{u.status === 'occupied' ? 'Availability' : 'Move in'}</dt>
+                  <dd class="data">{u.availableDate ? formatDate(u.availableDate) : 'Ask the office'}</dd>
+                </div>
+              </dl>
+
+              {u.features?.length > 0 && (
+                <ul class="plan__feat">
+                  {u.features.map((f) => <li>{f}</li>)}
+                </ul>
+              )}
+
+              {u.photos?.length > 0 && (
+                <ul class="plan__shots">
+                  {u.photos.map((p) => (
+                    <li>
+                      <span class="ph ph--3x2">
+                        <img src={p.src} alt={p.alt} width="900" height="600"
+                             loading="lazy" decoding="async" sizes="(min-width: 768px) 200px, 45vw" />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <a class="btn btn--call plan__cta" href={telHref(office.phones[0])}>
+                <Icon name="phone" class="ic" /> Call about {u.floorPlanName}
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <p class="back">
+        <a class="btn btn--quiet" href={`/communities/${c.slug}`}>Back to {c.shortName}</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .plans { display: grid; gap: var(--s-5); }
+
+  .plan {
+    display: grid;
+    grid-template-columns: 1fr;
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    overflow: hidden;
+  }
+  @media (min-width: 768px) { .plan { grid-template-columns: 22rem minmax(0, 1fr); } }
+
+  .plan__media { position: relative; background: var(--haze); }
+  .plan__badge { position: absolute; top: var(--s-3); left: var(--s-3); }
+
+  .plan__body { padding: var(--s-4); min-width: 0; }
+  @media (min-width: 768px) { .plan__body { padding: var(--s-5); } }
+
+  .plan__top {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: var(--s-3);
+    margin-bottom: var(--s-4);
+  }
+  .plan__name { font-size: 1.35rem; margin: 0; }
+  .plan__rent {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: var(--t-price); color: var(--brick);
+  }
+  .plan__rent small { font-size: 0.62em; font-weight: 500; color: var(--ink-muted); }
+  .plan__rent--call { font-size: 1rem; color: var(--ink-muted); }
+  .plan__where { font-size: var(--t-small); color: var(--ink-muted); margin: -0.5rem 0 var(--s-4); }
+
+  .plan__specs {
+    padding-block: var(--s-3);
+    border-top: 1px solid var(--limestone);
+    border-bottom: 1px solid var(--limestone);
+    margin-bottom: var(--s-4);
+  }
+
+  .plan__meta { display: flex; flex-wrap: wrap; gap: var(--s-5); margin: 0 0 var(--s-4); }
+  .plan__meta dt {
+    font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-muted); font-weight: 600;
+  }
+  .plan__meta dd {
+    margin: 0; font-family: var(--font-display);
+    font-weight: 600; font-size: 1rem; color: var(--oak);
+  }
+
+  .plan__feat {
+    list-style: none; margin: 0 0 var(--s-4); padding: 0;
+    display: flex; flex-wrap: wrap; gap: var(--s-2);
+  }
+  .plan__feat li {
+    margin: 0; font-size: var(--t-xs);
+    background: var(--haze); color: var(--ink);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius-pill);
+    padding: 0.3rem 0.7rem;
+  }
+
+  .plan__shots {
+    list-style: none; margin: 0 0 var(--s-4); padding: 0;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-3);
+    max-width: 26rem;
+  }
+  .plan__shots li { margin: 0; }
+  .plan__shots .ph { border-radius: var(--radius-sm); }
+
+  .plan__cta { align-self: start; }
+  .plan__cta :global(.ic) { width: 1rem; height: 1rem; }
+
+  .back { margin: var(--s-6) 0 0; }
+</style>

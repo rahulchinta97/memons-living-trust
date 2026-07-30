@@ -1,0 +1,154 @@
+---
+import Icon from './Icon.astro';
+import { office, communities, telHref } from '../data/communities.js';
+
+const mapsDir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+  `${office.address}, ${office.city}, ${office.state} ${office.zip}`
+)}`;
+---
+
+<footer class="ftr">
+  <div class="wrap ftr__grid">
+    <div class="ftr__brandcol">
+      <div class="ftr__brand">
+        <img
+          class="ftr__logo"
+          src="/images/brand/logo-full.png"
+          alt="Memons Living Trust"
+          width="1259"
+          height="679"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <p class="ftr__blurb">
+        Rental townhouses and single-family homes across Pasadena, Deer Park and
+        La Porte, managed by one family from one office. Call and you reach the
+        people who own the buildings.
+      </p>
+      <a class="btn btn--call btn--sm" href={mapsDir} target="_blank" rel="noopener">
+        <Icon name="pin" class="ic" /> Get directions to the office
+      </a>
+    </div>
+
+    <div class="ftr__col">
+      <h2 class="ftr__h">Properties</h2>
+      <ul class="ftr__list">
+        {communities.map((c) => (
+          <li><a href={`/communities/${c.slug}`}>{c.name}</a></li>
+        ))}
+        <li><a href="/availability">Available now</a></li>
+      </ul>
+    </div>
+
+    <div class="ftr__col">
+      <h2 class="ftr__h">Contact</h2>
+      <ul class="ftr__list ftr__contact">
+        {office.phones.map((p) => (
+          <li><Icon name="phone" class="ic" /><a class="data" href={telHref(p)}>{p}</a></li>
+        ))}
+        {office.emails.map((e) => (
+          <li><Icon name="mail" class="ic" /><a href={`mailto:${e}`}>{e}</a></li>
+        ))}
+        <li class="ftr__fax"><span class="data">Fax {office.fax}</span></li>
+      </ul>
+      <address class="ftr__addr">
+        {office.address}<br />
+        {office.city}, {office.state} {office.zip}
+      </address>
+    </div>
+
+    <div class="ftr__col">
+      <h2 class="ftr__h">Office hours</h2>
+      <ul class="ftr__hours">
+        {office.hours.map((h) => (
+          <li><span>{h.days}</span><span class="data">{h.time}</span></li>
+        ))}
+      </ul>
+      <p class="ftr__note">Hours are a placeholder — call before you drive out.</p>
+    </div>
+  </div>
+
+  <div class="ftr__base">
+    <div class="wrap ftr__baseinner">
+      <p class="mb-0">&copy; {new Date().getFullYear()} {office.name}. Equal Housing Opportunity.</p>
+      <p class="mb-0"><a href="/apply">How to apply</a> &middot; <a href="/contact">Contact</a></p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ftr { background: var(--oak); color: #c2d2e0; margin-top: 0; }
+  .ftr__grid {
+    display: grid; gap: var(--s-6);
+    grid-template-columns: 1fr;
+    padding-block: var(--s-8) var(--s-6);
+  }
+  @media (min-width: 640px) { .ftr__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .ftr__grid { grid-template-columns: 1.4fr 1fr 1.1fr 1fr; gap: var(--s-7); } }
+
+  .ftr__brand { margin-bottom: var(--s-4); }
+  /* The logo's wordmark is navy, which would vanish on the navy footer, so it
+     sits on a white card here rather than being recoloured. */
+  .ftr__logo {
+    width: 100%;
+    max-width: 14rem;
+    height: auto;
+    background: #fff;
+    border-radius: var(--radius);
+    padding: var(--s-3) var(--s-4);
+  }
+  .ftr__blurb { font-size: var(--t-small); margin-bottom: var(--s-4); }
+  .ftr__brandcol :global(.ic) { width: 1rem; height: 1rem; }
+
+  .ftr__h {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; margin-bottom: var(--s-4);
+  }
+
+  .ftr__list { list-style: none; margin: 0; padding: 0; }
+  .ftr__list li { margin-bottom: var(--s-1); font-size: var(--t-small); }
+  /* Padded to a comfortable tap height — footer links are a primary way to
+     reach the phone numbers on a phone. */
+  .ftr__list a {
+    color: #c2d2e0; text-decoration: none;
+    display: inline-block; padding: 0.55rem 0;
+  }
+  .ftr__list a:hover { color: #fff; text-decoration: underline; }
+
+  .ftr__contact li { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }
+  .ftr__contact :global(.ic) { width: 1rem; height: 1rem; color: var(--signal-soft); flex: none; }
+  .ftr__fax { color: #8ea6bd; }
+
+  .ftr__addr {
+    font-style: normal; font-size: var(--t-small);
+    line-height: 1.7; color: #8ea6bd;
+    padding-top: var(--s-3);
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .ftr__hours { list-style: none; margin: 0; padding: 0; }
+  .ftr__hours li {
+    display: flex; justify-content: space-between; gap: var(--s-3);
+    font-size: var(--t-small);
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin: 0;
+  }
+  .ftr__note { font-size: var(--t-xs); color: #8ea6bd; margin: var(--s-3) 0 0; }
+
+  .ftr__base { border-top: 1px solid rgba(255,255,255,0.1); }
+  .ftr__baseinner {
+    display: flex; flex-wrap: wrap; gap: var(--s-3);
+    justify-content: space-between;
+    padding-block: var(--s-4);
+    font-size: var(--t-xs); color: #8ea6bd;
+  }
+  .ftr__baseinner a {
+    color: #c2d2e0; text-decoration: none;
+    display: inline-block; padding: 0.6rem 0;
+  }
+  .ftr__baseinner a:hover { color: #fff; text-decoration: underline; }
+</style>

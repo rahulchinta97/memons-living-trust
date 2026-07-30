@@ -1,0 +1,96 @@
+---
+import Icon from './Icon.astro';
+import { office, telHref } from '../data/communities.js';
+
+const { community, openCount } = Astro.props;
+const subject = encodeURIComponent(`Inquiry about ${community.name}`);
+const body = encodeURIComponent(
+  `I'm interested in ${community.name}.\n\nBedrooms needed:\nMove-in date:\nName:\nPhone:\n`
+);
+---
+
+<div class="inq">
+  <div class="inq__head">
+    <span class="inq__eyebrow">Ask about</span>
+    <h2 class="inq__title">{community.shortName}</h2>
+  </div>
+
+  <div class="inq__body">
+    <p class={`inq__open ${openCount > 0 ? 'is-open' : ''}`}>
+      <Icon name={openCount > 0 ? 'key' : 'clock'} class="ic" />
+      {openCount > 0 ? `${openCount} units open now` : 'Nothing open right now'}
+    </p>
+    <p class="inq__note">
+      {openCount > 0
+        ? 'Call to see one. The office can usually show a unit the same week.'
+        : 'Ask what is turning over next month — units are often spoken for before they are listed.'}
+    </p>
+
+    <div class="inq__actions">
+      {office.phones.map((p) => (
+        <a class="btn btn--call btn--block" href={telHref(p)}>
+          <Icon name="phone" class="ic" /> {p}
+        </a>
+      ))}
+      <a class="btn btn--quiet btn--block" href={`mailto:${office.emails[0]}?subject=${subject}&body=${body}`}>
+        <Icon name="mail" class="ic" /> Email the office
+      </a>
+      <a class="btn btn--quiet btn--block" href={`/contact?community=${community.slug}`}>
+        Send a message form
+      </a>
+    </div>
+
+    <p class="inq__hours">
+      <Icon name="clock" class="ic" />
+      {office.hours[0].days}, {office.hours[0].time}
+    </p>
+  </div>
+</div>
+
+<style>
+  .inq {
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    overflow: hidden;
+  }
+  .inq__head {
+    padding: var(--s-4);
+    background: var(--oak);
+    color: #fff;
+  }
+  .inq__eyebrow {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--signal-soft);
+    margin-bottom: var(--s-1);
+  }
+  .inq__title { color: #fff; font-size: 1.2rem; margin: 0; }
+
+  .inq__body { padding: var(--s-4); }
+  .inq__open {
+    display: flex; align-items: center; gap: var(--s-2);
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 1rem; color: var(--ink-muted);
+    margin-bottom: var(--s-2);
+  }
+  .inq__open.is-open { color: #3d7a1f; }
+  .inq__open :global(.ic) { width: 1.1rem; height: 1.1rem; flex: none; }
+
+  .inq__note { font-size: var(--t-small); color: var(--ink-muted); margin-bottom: var(--s-4); }
+
+  .inq__actions { display: grid; gap: var(--s-2); }
+  .inq__actions :global(.ic) { width: 1rem; height: 1rem; }
+
+  .inq__hours {
+    display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+    margin: var(--s-4) 0 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--limestone);
+    font-size: var(--t-xs); color: var(--ink-muted);
+  }
+  .inq__hours :global(.ic) { width: 0.9rem; height: 0.9rem; }
+</style>

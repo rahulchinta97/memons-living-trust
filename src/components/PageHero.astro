@@ -1,0 +1,87 @@
+---
+/*
+ * Compact banner for interior pages. Gives every page a solid dark header
+ * band under the sticky nav so the layout reads as designed rather than
+ * starting cold on white.
+ */
+const { eyebrow, title, lead, crumbs = [], image = null, imageAlt = '' } = Astro.props;
+---
+
+<section class={`phero ${image ? 'phero--img' : ''}`}>
+  {image && (
+    <div class="phero__bg">
+      <img src={image} alt={imageAlt} width="1920" height="600" fetchpriority="high" decoding="async" />
+      <span class="phero__scrim"></span>
+    </div>
+  )}
+
+  <div class="wrap phero__inner">
+    {crumbs.length > 0 && (
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          {crumbs.map((c, i) => (
+            <li>
+              {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+              {i < crumbs.length - 1 && <span class="crumbs__sep" aria-hidden="true">/</span>}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+    {eyebrow && <span class="phero__eyebrow">{eyebrow}</span>}
+    <h1 class="phero__h1">{title}</h1>
+    {lead && <p class="phero__lead">{lead}</p>}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .phero {
+    position: relative;
+    background: var(--oak);
+    color: #fff;
+    padding-block: var(--s-7);
+    isolation: isolate;
+  }
+  @media (min-width: 768px) { .phero { padding-block: var(--s-8); } }
+
+  .phero__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .phero__bg img { width: 100%; height: 100%; object-fit: cover; }
+  .phero__scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(12,48,84,0.78) 0%, rgba(12,48,84,0.68) 100%);
+  }
+
+  .phero__inner { position: relative; }
+
+  .crumbs { margin-bottom: var(--s-4); }
+  .crumbs ol {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: var(--s-2);
+    font-size: var(--t-xs);
+  }
+  .crumbs li { margin: 0; display: flex; gap: var(--s-2); align-items: center; }
+  .crumbs a {
+    color: rgba(255,255,255,0.8); text-decoration: none; font-weight: 600;
+    display: inline-block; padding: 0.7rem 0; margin: -0.7rem 0;
+  }
+  .crumbs a:hover { color: #fff; text-decoration: underline; }
+  .crumbs span[aria-current] { color: var(--signal-soft); font-weight: 600; }
+  .crumbs__sep { color: rgba(255,255,255,0.35); }
+
+  .phero__eyebrow {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--signal-soft);
+    margin-bottom: var(--s-2);
+  }
+  .phero__h1 { color: #fff; margin-bottom: var(--s-3); font-size: var(--t-display-l); }
+  .phero__lead {
+    color: rgba(255,255,255,0.85);
+    font-size: 1.05rem;
+    margin-bottom: 0;
+    max-width: 60ch;
+  }
+</style>

@@ -1,0 +1,282 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { office, telHref } from '../data/communities.js';
+
+/*
+ * TODO: every figure on this page is a placeholder. Confirm with the office
+ * before launch: application fee, deposit range, income multiple, lease terms,
+ * pet fees, and how long approval actually takes.
+ */
+const steps = [
+  {
+    n: '01',
+    title: 'Call the office and ask what is open',
+    body: 'Tell them which community and how many bedrooms. They will tell you what is available, what it costs, and when you can walk through it. If nothing fits, they will say so rather than take an application fee from you.',
+  },
+  {
+    n: '02',
+    title: 'See the unit',
+    body: 'Someone from the office meets you there. Walk through it, ask about the neighbours, the parking space, what the electric bill runs in August. Nothing is decided at this point.',
+  },
+  {
+    n: '03',
+    title: 'Fill in the application',
+    body: 'A paper form, one per adult who will live in the unit. Bring it back to the office with your documents and the application fee. The fee covers the credit and background check and is not refundable, whether or not you are approved.',
+  },
+  {
+    n: '04',
+    title: 'Wait two to three business days',
+    body: 'A person reads the application and calls your employer and your previous landlord. If something on the application needs explaining, they will call and ask you rather than decline it quietly.',
+  },
+  {
+    n: '05',
+    title: 'Sign the lease and pay the deposit',
+    body: 'The deposit is due at signing, along with the first month of rent. Bring a cashier’s cheque or money order. You get the keys the day the lease starts.',
+  },
+];
+
+const documents = [
+  ['Photo ID', 'A driver’s licence, state ID or passport for every adult applicant.'],
+  ['Proof of income', 'Your last two pay stubs. If you are self-employed, the last two years of tax returns or three months of bank statements.'],
+  ['Employer contact', 'A name and phone number the office can call to confirm you work there.'],
+  ['Previous landlord', 'Name and phone number for where you live now, and where you lived before if that was less than two years ago.'],
+  ['Social Security number', 'Needed on the form to run the credit and background check.'],
+];
+
+const costs = [
+  ['Application fee', '$50 per adult', 'Non-refundable. Covers the credit and background check.'],
+  ['Security deposit', '$600 – $1,000', 'Set per unit — the exact figure is listed on every floor plan.'],
+  ["First month's rent", 'Due at signing', "Paid with the deposit by cashier's cheque or money order."],
+  ['Pet fee', '$300 + $25/mo', 'Per animal. Non-refundable. Breed restrictions apply.'],
+  ['Lease term', '12 months', 'Shorter terms are sometimes possible — ask.'],
+];
+---
+
+<BaseLayout
+  title="How to apply — Memons Living Trust, Pasadena TX"
+  description="What you need to apply for a rental with Memons Living Trust: documents, fees, deposit, income requirements and the five steps from first call to keys."
+>
+  <PageHero
+    eyebrow="Apply"
+    title="How to apply"
+    lead="There is no online portal. The application is a paper form you get from the office, and a person reads it. Here is exactly what that involves and what it costs."
+    crumbs={[{ href: '/', label: 'Home' }, { label: 'Apply' }]}
+  />
+
+  <section class="section">
+    <div class="wrap ap">
+      <div class="ap__main">
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">The process</span>
+            <h2>Start to keys, in five steps</h2>
+          </div>
+          <!-- 01–05: a real sequence, so the numbers carry information. -->
+          <ol class="steps">
+            {steps.map((s) => (
+              <li class="step">
+                <span class="step__n data" aria-hidden="true">{s.n}</span>
+                <div class="step__body">
+                  <h3 class="step__title">{s.title}</h3>
+                  <p class="mb-0">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Documents</span>
+            <h2>What to bring</h2>
+            <p>
+              Every adult who will live in the unit fills in their own form and
+              brings their own documents.
+            </p>
+          </div>
+          <dl class="docs">
+            {documents.map(([term, def]) => (
+              <div class="docs__row">
+                <dt><Icon name="check" class="ic" /> {term}</dt>
+                <dd>{def}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Requirements</span>
+            <h2>What the office looks for</h2>
+            <p>
+              If something in your history does not fit neatly, call and ask
+              before you pay an application fee — the office would rather talk
+              it through first.
+            </p>
+          </div>
+          <ul class="reqs">
+            <li>
+              <strong>Income of about three times the rent</strong>, before tax,
+              combined across everyone on the lease. On a $1,250 unit that is
+              roughly $3,750 a month.
+            </li>
+            <li>
+              <strong>No eviction in the last five years.</strong> An eviction
+              older than that is not automatically a decline — call and explain.
+            </li>
+            <li>
+              <strong>Verifiable rental history.</strong> If you have never
+              rented before, a co-signer usually resolves it.
+            </li>
+            <li>
+              <strong>A credit and background check</strong> on every adult
+              applicant. There is no minimum score published; the office reads
+              the whole file rather than one number.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <aside class="ap__aside">
+        <div class="ap__card">
+          <h2 class="ap__h">What it costs up front</h2>
+          <dl class="costs">
+            {costs.map(([term, val, note]) => (
+              <!-- The note lives inside the <dd>: a <dl> may only contain
+                   dt/dd pairs (optionally wrapped in a div), so a loose <p>
+                   here is invalid and fails WCAG structure checks. -->
+              <div class="costs__row">
+                <dt>{term}</dt>
+                <dd>
+                  <span class="data costs__val">{val}</span>
+                  <span class="costs__note">{note}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p class="costs__todo">
+            These figures are placeholders pending confirmation from the office.
+          </p>
+        </div>
+
+        <div class="ap__card ap__card--call">
+          <h2 class="ap__h2">Questions before you apply?</h2>
+          <p class="ap__p">
+            Ask first. It costs nothing and saves an application fee if
+            something would not have worked.
+          </p>
+          {office.phones.map((p) => (
+            <a class="btn btn--call btn--block ap__btn" href={telHref(p)}>
+              <Icon name="phone" class="ic" /> {p}
+            </a>
+          ))}
+          <a class="btn btn--quiet btn--block ap__btn" href="/contact">Send a message instead</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ap {
+    display: grid; gap: var(--s-6);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .ap { grid-template-columns: minmax(0, 1fr) 21rem; column-gap: var(--s-7); }
+    .ap__aside { position: sticky; top: calc(var(--hdr-h) + var(--s-4)); }
+  }
+  .ap__main { min-width: 0; }
+  .ap__aside { min-width: 0; display: grid; gap: var(--s-4); }
+
+  .block { margin-bottom: var(--s-7); }
+  .block:last-child { margin-bottom: 0; }
+
+  /* Steps */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+  .step {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--s-4);
+    margin: 0;
+    padding: var(--s-4);
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-sm);
+  }
+  .step__n {
+    font-family: var(--font-display);
+    font-size: 1.15rem; font-weight: 700;
+    color: var(--white);
+    background: var(--brick);
+    width: 2.6rem; height: 2.6rem;
+    display: grid; place-items: center;
+    border-radius: var(--radius-sm);
+  }
+  .step__title { font-size: 1.1rem; margin-bottom: var(--s-2); }
+  .step__body p { font-size: var(--t-small); color: var(--ink-muted); }
+
+  /* Documents */
+  .docs { margin: 0; }
+  .docs__row { padding: var(--s-4) 0; border-top: 1px solid var(--limestone); }
+  .docs dt {
+    display: flex; align-items: center; gap: var(--s-2);
+    font-family: var(--font-display); font-weight: 600;
+    color: var(--oak); margin-bottom: var(--s-1);
+  }
+  .docs dt :global(.ic) { width: 1rem; height: 1rem; color: var(--canopy); flex: none; }
+  .docs dd { margin: 0 0 0 1.5rem; font-size: var(--t-small); color: var(--ink-muted); max-width: var(--measure); }
+
+  .reqs { padding-left: 1.15rem; }
+  .reqs li { font-size: var(--t-small); max-width: var(--measure); color: var(--ink-muted); }
+  .reqs strong { color: var(--ink); }
+
+  /* Aside cards */
+  .ap__card {
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    padding: var(--s-4);
+  }
+  .ap__card--call { background: var(--oak); border-color: var(--oak); color: #d3e0ec; }
+  .ap__card--call .ap__h2 { color: #fff; }
+  .ap__h {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-muted); margin-bottom: var(--s-3);
+  }
+  .ap__h2 { font-size: var(--t-subhead); margin-bottom: var(--s-2); }
+  .ap__p { font-size: var(--t-small); color: rgba(255,255,255,0.75); margin-bottom: var(--s-4); }
+  .ap__btn { margin-bottom: var(--s-2); }
+  .ap__btn :global(.ic) { width: 1rem; height: 1rem; }
+
+  .costs { margin: 0; }
+  .costs__row { padding: var(--s-3) 0; border-top: 1px solid var(--limestone); }
+  .costs__row:first-of-type { border-top: 0; padding-top: 0; }
+  .costs dt {
+    font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-muted); font-weight: 600;
+  }
+  .costs dd { margin: 0; }
+  .costs__val {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.05rem; font-weight: 700; color: var(--brick);
+  }
+  .costs__note {
+    display: block;
+    font-size: var(--t-xs); color: var(--ink-muted);
+    margin: var(--s-1) 0 0; max-width: none;
+  }
+  .costs__todo {
+    font-size: var(--t-xs); color: var(--ink-muted);
+    margin: var(--s-4) 0 0; padding-top: var(--s-3);
+    border-top: 1px dashed var(--limestone-deep);
+  }
+</style>

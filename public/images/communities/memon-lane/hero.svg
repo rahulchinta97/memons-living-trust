@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Memon Lane Homes">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c8d4e2"/><stop offset="100%" stop-color="#eef0ec"/>
+    </linearGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7fae5a"/><stop offset="100%" stop-color="#4c7d26"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky2)"/>
+
+  <!-- neighbours, faint -->
+  <rect x="-96.0" y="583.2" width="422.4" height="216.0" fill="#6f5343" opacity="0.35"/>
+  <rect x="1612.8" y="561.6" width="460.8" height="237.6" fill="#6f5343" opacity="0.35"/>
+
+  <rect x="0" y="799.2" width="1920" height="280.8" fill="url(#lawn)"/>
+
+  <!-- house body + roof -->
+  <rect x="460.8" y="466.6" width="1144.4" height="332.6" fill="#6f5343"/>
+  <polygon points="393.6,466.6 1033.0,347.8 1672.4,466.6" fill="#35455a"/>
+
+  <!-- garage -->
+  <rect x="1147.4" y="566.4" width="412.0" height="232.8" fill="#e9eef3"/>
+  <rect x="1147.4" y="566.4" width="412.0" height="232.8" fill="none" stroke="#35455a" stroke-width="3"/>
+
+  <!-- windows + door -->
+  <rect x="552.4" y="559.7" width="228.9" height="99.8" fill="#dbe4e6" stroke="#e9eef3" stroke-width="3"/>
+  <rect x="849.9" y="579.7" width="114.4" height="219.5" fill="#35455a" opacity="0.8"/>
+
+  <!-- driveway -->
+  <polygon points="1147.4,799.2 1559.4,799.2 1574.4,1080.0 960.0,1080.0" fill="#cdc9c0"/>
+
+  <!-- trees -->
+  <rect x="230.4" y="648.0" width="6" height="151.2" fill="#4a4038"/>
+  <circle cx="245.8" cy="583.2" r="118.8" fill="#4c7d26" opacity="0.9"/>
+  <rect x="1689.6" y="669.6" width="5" height="129.6" fill="#4a4038"/>
+  <circle cx="1703.0" cy="615.6" r="97.2" fill="#4c7d26" opacity="0.85"/>
+
+  <rect x="0" y="1054" width="1920" height="26" fill="rgba(33,42,35,0.62)"/>
+  <text x="12" y="1072" font-family="Segoe UI, sans-serif" font-size="13" fill="#fff" opacity="0.95">Memon Lane Homes</text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="750" viewBox="0 0 1000 750" role="img" aria-label="8701 B Fairmont">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d0dae6"/><stop offset="100%" stop-color="#eef0ec"/>
+    </linearGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7fae5a"/><stop offset="100%" stop-color="#4c7d26"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="750" fill="url(#sky2)"/>
+
+  <!-- neighbours, faint -->
+  <rect x="-50.0" y="405.0" width="220.0" height="150.0" fill="#8a6450" opacity="0.35"/>
+  <rect x="840.0" y="390.0" width="240.0" height="165.0" fill="#8a6450" opacity="0.35"/>
+
+  <rect x="0" y="555.0" width="1000" height="195.0" fill="url(#lawn)"/>
+
+  <!-- house body + roof -->
+  <rect x="240.0" y="310.9" width="569.2" height="244.1" fill="#8a6450"/>
+  <polygon points="205.0,310.9 524.6,228.4 844.2,310.9" fill="#3f4f63"/>
+
+  <!-- garage -->
+  <rect x="581.5" y="384.1" width="204.9" height="170.9" fill="#eef2f6"/>
+  <rect x="581.5" y="384.1" width="204.9" height="170.9" fill="none" stroke="#3f4f63" stroke-width="3"/>
+
+  <!-- windows + door -->
+  <rect x="285.5" y="379.2" width="113.8" height="73.2" fill="#dbe4e6" stroke="#eef2f6" stroke-width="3"/>
+  <rect x="433.5" y="393.9" width="56.9" height="161.1" fill="#3f4f63" opacity="0.8"/>
+
+  <!-- driveway -->
+  <polygon points="581.5,555.0 786.5,555.0 820.0,750.0 500.0,750.0" fill="#cdc9c0"/>
+
+  <!-- trees -->
+  <rect x="120.0" y="450.0" width="6" height="105.0" fill="#4a4038"/>
+  <circle cx="128.0" cy="405.0" r="82.5" fill="#609c30" opacity="0.9"/>
+  <rect x="880.0" y="465.0" width="5" height="90.0" fill="#4a4038"/>
+  <circle cx="887.0" cy="427.5" r="67.5" fill="#609c30" opacity="0.85"/>
+
+  <rect x="0" y="724" width="1000" height="26" fill="rgba(33,42,35,0.62)"/>
+  <text x="12" y="742" font-family="Segoe UI, sans-serif" font-size="13" fill="#fff" opacity="0.95">8701 B Fairmont</text>
+</svg>

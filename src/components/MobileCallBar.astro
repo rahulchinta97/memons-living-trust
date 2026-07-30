@@ -1,0 +1,48 @@
+---
+// Persistent call action on mobile. Reachable without scrolling back to the
+// top, per the brief. Hidden at 1024px+ where the header phone and the sticky
+// inquiry panel take over.
+import { office, telHref } from '../data/communities.js';
+---
+
+<div class="callbar">
+  <a class="callbar__btn" href={telHref(office.phones[0])}>
+    <span aria-hidden="true">&#9742;</span>
+    Call the office
+    <span class="callbar__num data">{office.phones[0]}</span>
+  </a>
+</div>
+
+<style>
+  .callbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--haze);
+    border-top: 1px solid var(--limestone-deep);
+    padding: var(--s-2) var(--s-3);
+    padding-bottom: max(var(--s-2), env(safe-area-inset-bottom));
+  }
+  .callbar__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    width: 100%;
+    min-height: 48px;
+    background: var(--signal);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: var(--radius);
+    padding: 0.6rem 1rem;
+  }
+  .callbar__num {
+    font-weight: 500;
+    font-size: var(--t-small);
+    opacity: 0.9;
+  }
+  @media (min-width: 1024px) { .callbar { display: none; } }
+</style>

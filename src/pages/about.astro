@@ -1,0 +1,228 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { office, communities, telHref } from '../data/communities.js';
+
+const totalUnits = communities.reduce((n, c) => n + c.units.length, 0);
+
+/*
+ * TODO: this page states facts about the business. Confirm every one with the
+ * office before launch, and replace anything that is not right:
+ *   - the year the trust started managing property
+ *   - whether maintenance is genuinely in-house
+ *   - who the renter actually speaks to when they call
+ * Nothing here invents a founding date — the copy says "for decades" instead.
+ */
+const values = [
+  {
+    icon: 'phone',
+    title: 'You reach the owners',
+    body: 'There is no call centre and no leasing agent working on commission. The number on this page rings the office that holds the deeds, and the people who answer it can make decisions.',
+  },
+  {
+    icon: 'wrench',
+    title: 'Maintenance is handled in-house',
+    body: 'Repairs go to the same office that signed your lease. You call one number for a leaking tap and for a lease renewal, and nobody transfers you to a vendor portal.',
+  },
+  {
+    icon: 'shield',
+    title: 'Deposits are set per unit and published',
+    body: 'The deposit for every home is listed alongside its rent. There are no resort fees, no amenity fees and no surprise charges at move-out.',
+  },
+  {
+    icon: 'clock',
+    title: 'Applications are read by a person',
+    body: 'No algorithm scores you. If something in your file needs explaining, the office calls and asks rather than declining quietly.',
+  },
+];
+---
+
+<BaseLayout
+  title="About Us | Memons Living Trust, Pasadena TX"
+  description={`Memons Living Trust is a family-run property owner in Pasadena, Texas, managing ${communities.length} rental properties and ${totalUnits} homes across Southeast Houston. Call the office on ${office.phones[0]}.`}
+>
+  <PageHero
+    eyebrow="About us"
+    title="A family that owns the buildings, not a management company"
+    lead="Memons Living Trust has held and managed the same rental properties in Southeast Houston for decades. The office on Bogota Drive handles every lease, every repair and every phone call."
+    crumbs={[{ href: '/', label: 'Home' }, { label: 'About us' }]}
+  />
+
+  <section class="section">
+    <div class="wrap ab">
+      <div class="ab__main">
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Who we are</span>
+            <h2>One office, {communities.length} properties, {totalUnits} homes</h2>
+          </div>
+          <p>
+            Memons Living Trust is the parent entity for a small portfolio of
+            rental property in Pasadena, Deer Park, La Porte and the surrounding
+            part of Southeast Houston. It is a family trust, not a fund and not a
+            management company working on someone else's behalf — the trust owns
+            the buildings it rents out.
+          </p>
+          <p>
+            That ownership is the whole difference in practice. When something
+            needs deciding — a repair, a lease term, whether a pet is allowed —
+            the person you are speaking to can decide it. There is no regional
+            manager to escalate to and no owner in another state to wait on.
+          </p>
+          <p>
+            The portfolio is deliberately small enough that the office knows the
+            properties individually. Ask which units at a community are quieter,
+            which back onto the lawn rather than the road, or what the electric
+            bill tends to run in August, and you will get a straight answer
+            rather than a brochure.
+          </p>
+        </div>
+
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">How we work</span>
+            <h2>What you can expect</h2>
+          </div>
+          <ul class="vals">
+            {values.map((v) => (
+              <li class="vals__item">
+                <span class="vals__ic"><Icon name={v.icon} class="ic" /></span>
+                <div>
+                  <h3 class="vals__title">{v.title}</h3>
+                  <p class="vals__body mb-0">{v.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Fair housing</span>
+            <h2>Everyone gets the same process</h2>
+          </div>
+          <p>
+            Memons Living Trust is an Equal Housing Opportunity provider. Every
+            applicant is assessed against the same published requirements —
+            income, rental history, and a credit and background check — and no
+            application is treated differently on the basis of race, colour,
+            religion, sex, disability, familial status or national origin.
+          </p>
+          <p class="mb-0">
+            The requirements are written out in full on the
+            {' '}<a href="/apply">application page</a>, before you pay anything.
+            If something in your history does not fit neatly, call and ask first.
+          </p>
+        </div>
+      </div>
+
+      <aside class="ab__aside">
+        <div class="ab__card">
+          <h2 class="ab__h">The portfolio</h2>
+          <ul class="ab__props">
+            {communities.map((c) => (
+              <li>
+                <a href={`/communities/${c.slug}`}>
+                  <span class="ab__pname">{c.name}</span>
+                  <span class="ab__pmeta data">
+                    {c.units.length} {c.isHouseCollection ? 'houses' : 'homes'} &middot; {c.city}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="ab__card ab__card--call">
+          <h2 class="ab__h2">Talk to the office</h2>
+          <p class="ab__p">
+            {office.address}<br />
+            {office.city}, {office.state} {office.zip}
+          </p>
+          {office.phones.map((p) => (
+            <a class="btn btn--call btn--block ab__btn" href={telHref(p)}>
+              <Icon name="phone" class="ic" /> {p}
+            </a>
+          ))}
+          <a class="btn btn--quiet btn--block ab__btn" href="/contact">Send a message</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ab {
+    display: grid; gap: var(--s-6);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .ab { grid-template-columns: minmax(0, 1fr) 21rem; column-gap: var(--s-7); }
+    .ab__aside { position: sticky; top: calc(var(--hdr-h) + var(--s-4)); }
+  }
+  .ab__main { min-width: 0; }
+  .ab__aside { min-width: 0; display: grid; gap: var(--s-4); }
+
+  .block { margin-bottom: var(--s-7); }
+  .block:last-child { margin-bottom: 0; }
+
+  .vals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+  .vals__item {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--s-4);
+    margin: 0;
+    padding: var(--s-4);
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-sm);
+  }
+  .vals__ic {
+    display: grid; place-items: center;
+    width: 2.8rem; height: 2.8rem;
+    background: var(--haze); color: var(--brick);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius-sm);
+  }
+  .vals__ic :global(.ic) { width: 1.35rem; height: 1.35rem; }
+  .vals__title { font-size: 1.05rem; margin-bottom: var(--s-2); }
+  .vals__body { font-size: var(--t-small); color: var(--ink-muted); }
+
+  .ab__card {
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    padding: var(--s-4);
+  }
+  .ab__card--call { background: var(--oak); border-color: var(--oak); color: #d3e0ec; }
+  .ab__card--call .ab__h2 { color: #fff; }
+  .ab__h {
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-muted); margin-bottom: var(--s-3);
+  }
+  .ab__h2 { font-size: var(--t-subhead); margin-bottom: var(--s-2); }
+  .ab__p { font-size: var(--t-small); color: rgba(255,255,255,0.8); margin-bottom: var(--s-4); }
+  .ab__btn { margin-bottom: var(--s-2); }
+  .ab__btn :global(.ic) { width: 1rem; height: 1rem; }
+
+  .ab__props { list-style: none; margin: 0; padding: 0; }
+  .ab__props li { margin: 0; border-top: 1px solid var(--limestone); }
+  .ab__props li:first-child { border-top: 0; }
+  .ab__props a {
+    display: flex; flex-direction: column; gap: 0.15rem;
+    padding: var(--s-3) 0;
+    text-decoration: none;
+  }
+  .ab__pname {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: var(--t-small); color: var(--oak);
+  }
+  .ab__props a:hover .ab__pname { color: var(--brick); }
+  .ab__pmeta { font-size: var(--t-xs); color: var(--ink-muted); }
+</style>

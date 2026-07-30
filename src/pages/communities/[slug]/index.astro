@@ -1,0 +1,508 @@
+---
+/*
+ * ONE template, every community. Routes generated from communities.js —
+ * adding a community adds this page with no markup changes.
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Icon from '../../../components/Icon.astro';
+import InquiryPanel from '../../../components/InquiryPanel.astro';
+import MapEmbed from '../../../components/MapEmbed.astro';
+import {
+  communities,
+  rentRange,
+  bedroomRange,
+  availableUnits,
+  formatRent,
+  formatDate,
+  STATUS_LABEL,
+  office,
+  telHref,
+} from '../../../data/communities.js';
+
+export function getStaticPaths() {
+  return communities.map((c) => ({ params: { slug: c.slug }, props: { community: c } }));
+}
+
+const { community: c } = Astro.props;
+const rent = rentRange(c);
+const beds = bedroomRange(c);
+const open = availableUnits(c);
+
+const houses = c.isHouseCollection === true;
+const facts = [
+  {
+    icon: 'bed',
+    label: 'Bedrooms',
+    value: beds.min === null ? 'Call' : beds.min === beds.max ? `${beds.min}` : `${beds.min}–${beds.max}`,
+  },
+  { icon: 'area', label: houses ? 'Houses' : 'Floor plans', value: `${c.units.length}` },
+  { icon: 'key', label: 'Open now', value: `${open.length}` },
+  // Parking is a sentence, not a short value — it lives in the policy list
+  // below rather than being truncated into a tile.
+];
+
+const policies = [
+  { icon: 'paw', term: 'Pets', def: c.petPolicy },
+  { icon: 'car', term: 'Parking', def: c.parking },
+  { icon: 'drop', term: 'Laundry', def: c.laundry },
+  {
+    icon: 'check',
+    term: 'Utilities included in rent',
+    def: c.utilitiesIncluded.length
+      ? c.utilitiesIncluded.join(', ')
+      : 'None — all utilities are the resident’s responsibility.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ApartmentComplex',
+  name: c.name,
+  description: c.tagline,
+  url: new URL(`/communities/${c.slug}`, Astro.site).href,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: c.address,
+    addressLocality: c.city,
+    addressRegion: c.state,
+    postalCode: c.zip,
+    addressCountry: 'US',
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: c.coordinates.lat, longitude: c.coordinates.lng },
+  numberOfAvailableAccommodationUnits: open.length,
+  amenityFeature: c.amenities.map((a) => ({
+    '@type': 'LocationFeatureSpecification', name: a, value: true,
+  })),
+  // Omit unknown figures entirely rather than emitting null, which is invalid
+  // structured data and can suppress the whole rich result.
+  containsPlace: c.units.map((u) => {
+    const place = { '@type': 'Apartment', name: u.floorPlanName };
+    if (typeof u.bedrooms === 'number') place.numberOfBedrooms = u.bedrooms;
+    if (typeof u.bathrooms === 'number') place.numberOfBathroomsTotal = u.bathrooms;
+    if (typeof u.squareFeet === 'number') {
+      place.floorSize = { '@type': 'QuantitativeValue', value: u.squareFeet, unitCode: 'FTK' };
+    }
+    return place;
+  }),
+  telephone: office.phones[0],
+};
+---
+
+<BaseLayout
+  title={`${c.shortName ?? c.name} — ${c.city} TX | Memons Living Trust`}
+  description={
+    beds.min === null || rent.min === null
+      ? `${c.tagline} ${c.units.length} houses, rented individually. ${open.length} open now. Call ${office.phones[0]} for rent and availability.`
+      // Collapse a one-value range: "$1,200" reads better than "$1,200–$1,200".
+      : `${c.tagline} ${beds.min === beds.max ? beds.min : `${beds.min}–${beds.max}`} bedroom${beds.max === 1 ? '' : 's'}, ${rent.min === rent.max ? formatRent(rent.min) : `${formatRent(rent.min)}–${formatRent(rent.max)}`} a month. ${open.length} open now. Call ${office.phones[0]}.`
+  }
+  ogImage={`/images/og/${c.slug}.svg`}
+  jsonLd={jsonLd}
+>
+  <PageHero
+    eyebrow={`${c.neighborhood} · ${c.city}, ${c.state} ${c.zip}`}
+    title={c.name}
+    lead={c.tagline}
+    image={c.heroImage}
+    imageAlt={c.heroAlt}
+    crumbs={[
+      { href: '/', label: 'Home' },
+      { href: '/communities', label: 'Properties' },
+      { label: c.shortName },
+    ]}
+  >
+    <div class="dhero__meta">
+      <span class={`dhero__price data ${rent.min === null ? 'dhero__price--call' : ''}`}>
+        {rent.min === null
+          ? 'Call for rent'
+          : <>From {formatRent(rent.min)}<small>/mo</small></>}
+      </span>
+      {open.length > 0 && <span class="badge badge--available">{open.length} open now</span>}
+    </div>
+  </PageHero>
+
+  <section class="section">
+    <div class="wrap det">
+      <div class="det__main">
+        <!-- Quick facts -->
+        <ul class="facts">
+          {facts.map((f) => (
+            <li class="facts__item">
+              <span class="facts__ic"><Icon name={f.icon} class="ic" /></span>
+              <span class="facts__body">
+                <span class="facts__label">{f.label}</span>
+                <span class="facts__value data">{f.value}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <!-- About -->
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">About {c.shortName}</span>
+            <h2>What it is like to live here</h2>
+          </div>
+          {c.description.map((p) => <p>{p}</p>)}
+        </div>
+
+        <!-- Amenities -->
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Amenities</span>
+            <h2>What comes with the unit</h2>
+          </div>
+          <ul class="amen">
+            {c.amenities.map((a) => (
+              <li><Icon name="check" class="ic" /> {a}</li>
+            ))}
+          </ul>
+
+          <dl class="policy">
+            {policies.map((p) => (
+              <div class="policy__row">
+                <dt><Icon name={p.icon} class="ic" /> {p.term}</dt>
+                <dd>{p.def}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <!-- Units -->
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">{houses ? 'The houses' : 'Floor plans'}</span>
+            <h2>{c.units.length} {houses ? 'houses' : 'plans'} at {c.shortName}</h2>
+          </div>
+
+          <!-- Status filter. Mirrors the tabs on /availability so the two
+               pages behave the same way. Counts come from the data, so a tab
+               with nothing in it shows a 0 rather than disappearing. -->
+          <div class="ufilter" role="group" aria-label="Filter by availability">
+            <button type="button" class="ufilter__btn is-on" data-ustatus="all" aria-pressed="true">
+              All <span class="ufilter__n data">{c.units.length}</span>
+            </button>
+            <button type="button" class="ufilter__btn" data-ustatus="available" aria-pressed="false">
+              Available <span class="ufilter__n data">{c.units.filter((u) => u.status === 'available').length}</span>
+            </button>
+            <button type="button" class="ufilter__btn" data-ustatus="coming-soon" aria-pressed="false">
+              Coming soon <span class="ufilter__n data">{c.units.filter((u) => u.status === 'coming-soon').length}</span>
+            </button>
+            <button type="button" class="ufilter__btn" data-ustatus="occupied" aria-pressed="false">
+              Occupied <span class="ufilter__n data">{c.units.filter((u) => u.status === 'occupied').length}</span>
+            </button>
+          </div>
+
+          <p class="ufilter__count" role="status" aria-live="polite" data-ucount>
+            Showing all {c.units.length} {houses ? 'houses' : 'plans'}
+          </p>
+
+          <div class="utable">
+            {c.units.map((u) => (
+              <article class="urow" data-urow data-status={u.status}>
+                <a class="urow__media" href={`/communities/${c.slug}/units`} tabindex="-1" aria-hidden="true">
+                  <span class="ph ph--4x3">
+                    <img src={u.floorPlanImage} alt="" width="1000" height="750"
+                         loading="lazy" decoding="async" sizes="120px" />
+                  </span>
+                </a>
+                <div class="urow__body">
+                  <h3 class="urow__name">
+                    <a href={`/communities/${c.slug}/units`}>{u.floorPlanName}</a>
+                  </h3>
+                  {u.streetCity && <p class="urow__where">{u.streetCity}</p>}
+                  <ul class="specs urow__specs">
+                    {typeof u.bedrooms === 'number' ? (
+                      <>
+                        <li><Icon name="bed" /> <b>{u.bedrooms}</b> bed</li>
+                        <li><Icon name="bath" /> <b>{u.bathrooms}</b> bath</li>
+                        <li><Icon name="area" /> <b>{u.squareFeet.toLocaleString('en-US')}</b> sq ft</li>
+                      </>
+                    ) : (
+                      <li><Icon name="phone" /> <b>Call for size and layout</b></li>
+                    )}
+                  </ul>
+                </div>
+                <div class="urow__side">
+                  <span class={`urow__rent data ${typeof u.rent === 'number' ? '' : 'urow__rent--call'}`}>
+                    {typeof u.rent === 'number'
+                      ? <>{formatRent(u.rent)}<small>/mo</small></>
+                      : 'Call for rent'}
+                  </span>
+                  <span class={`status status--${u.status}`}>{STATUS_LABEL[u.status]}</span>
+                  {u.availableDate && u.status !== 'occupied' && (
+                    <span class="urow__date">{formatDate(u.availableDate)}</span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div class="uempty" data-uempty hidden>
+            <p class="mb-0">
+              Nothing in that category right now. Availability changes week to
+              week — call the office on
+              {' '}<a class="data" href={telHref(office.phones[0])}>{office.phones[0]}</a>
+              {' '}and ask what is turning over next month.
+            </p>
+          </div>
+
+          <p class="block__more">
+            <a class="btn btn--quiet" href={`/communities/${c.slug}/units`}>
+              {houses ? 'See every house by address' : 'See full details and floor plan drawings'}
+            </a>
+          </p>
+        </div>
+
+        <!-- Map -->
+        <div class="block">
+          <div class="shead">
+            <span class="shead__eyebrow">Location</span>
+            <h2>{c.address}</h2>
+            <p>{c.city}, {c.state} {c.zip} &middot; {c.neighborhood}</p>
+          </div>
+          <MapEmbed
+            lat={c.coordinates.lat}
+            lng={c.coordinates.lng}
+            label={c.name}
+            address={`${c.address}, ${c.city}, ${c.state} ${c.zip}`}
+          />
+        </div>
+      </div>
+
+      <aside class="det__aside">
+        <InquiryPanel community={c} openCount={open.length} />
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ noun: houses ? 'houses' : 'plans', nounOne: houses ? 'house' : 'plan' }}>
+  // Status filter on the unit list. Plain show/hide — no reordering, so the
+  // list keeps the order the office set in the data file.
+  const btns = [...document.querySelectorAll('[data-ustatus]')];
+  const rows = [...document.querySelectorAll('[data-urow]')];
+  const countEl = document.querySelector('[data-ucount]');
+  const emptyEl = document.querySelector('[data-uempty]');
+
+  const LABEL = {
+    all: `all ${rows.length} ${noun}`,
+    available: 'available now',
+    'coming-soon': 'coming soon',
+    occupied: 'occupied',
+  };
+
+  function applyStatus(want) {
+    let shown = 0;
+    rows.forEach((row) => {
+      const show = want === 'all' || row.dataset.status === want;
+      row.hidden = !show;
+      if (show) shown += 1;
+    });
+
+    btns.forEach((b) => {
+      const on = b.dataset.ustatus === want;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+
+    // Singular/plural comes from two explicit words rather than trimming the
+    // plural — stripping "es" turned "houses" into "hous".
+    countEl.textContent =
+      want === 'all'
+        ? `Showing ${LABEL.all}`
+        : `Showing ${shown} ${shown === 1 ? nounOne : noun} ${LABEL[want]}`;
+    emptyEl.hidden = shown !== 0;
+  }
+
+  btns.forEach((b) => b.addEventListener('click', () => applyStatus(b.dataset.ustatus)));
+
+  // Deep link: /communities/<slug>?status=available
+  const want = new URLSearchParams(location.search).get('status');
+  if (want && LABEL[want]) applyStatus(want);
+</script>
+
+<style>
+  /* Status filter */
+  .ufilter {
+    display: flex; flex-wrap: wrap; gap: var(--s-2);
+    margin-bottom: var(--s-3);
+  }
+  .ufilter__btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: var(--font-display);
+    font-size: var(--t-small); font-weight: 600;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--limestone-deep);
+    border-radius: var(--radius-pill);
+    padding: 0.55rem 0.95rem;
+    min-height: 44px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .ufilter__btn:hover { background: var(--haze); }
+  .ufilter__btn.is-on {
+    background: var(--oak); border-color: var(--oak); color: #fff;
+  }
+  .ufilter__n {
+    font-size: 0.78rem; font-weight: 700;
+    background: var(--haze-deep); color: var(--ink);
+    border-radius: var(--radius-pill);
+    padding: 0.1rem 0.45rem;
+  }
+  .ufilter__btn.is-on .ufilter__n { background: rgba(255,255,255,0.22); color: #fff; }
+
+  .ufilter__count {
+    font-size: var(--t-small); font-weight: 600;
+    color: var(--ink-muted);
+    margin: 0 0 var(--s-4);
+  }
+
+  .uempty {
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    padding: var(--s-4);
+    margin-top: var(--s-3);
+  }
+
+  .dhero__meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+  .dhero__price {
+    font-family: var(--font-display);
+    font-size: var(--t-price); font-weight: 700;
+    background: var(--signal); color: #fff;
+    padding: 0.45rem 0.8rem; border-radius: var(--radius-sm);
+    box-shadow: var(--sh-md);
+  }
+  .dhero__price small { font-size: 0.65em; font-weight: 500; opacity: 0.9; }
+  .dhero__price--call { background: rgba(255,255,255,0.16); font-size: 1rem; }
+
+  .det {
+    display: grid; gap: var(--s-6);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .det { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--s-7); }
+    .det__aside { position: sticky; top: calc(var(--hdr-h) + var(--s-4)); }
+  }
+  .det__main { min-width: 0; }
+  .det__aside { min-width: 0; }
+
+  .block { margin-bottom: var(--s-7); }
+  .block:last-child { margin-bottom: 0; }
+  .block__more { margin: var(--s-5) 0 0; }
+
+  /* Quick facts */
+  .facts {
+    list-style: none; margin: 0 0 var(--s-7); padding: 0;
+    display: grid; gap: var(--s-3);
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 768px) { .facts { grid-template-columns: repeat(3, 1fr); } }
+  .facts__item {
+    display: flex; align-items: center; gap: var(--s-3);
+    margin: 0; padding: var(--s-3);
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-sm);
+    min-width: 0;
+  }
+  .facts__ic {
+    display: grid; place-items: center; flex: none;
+    width: 2.4rem; height: 2.4rem;
+    background: var(--haze); color: var(--brick);
+    border-radius: var(--radius-sm);
+  }
+  .facts__ic :global(.ic) { width: 1.2rem; height: 1.2rem; }
+  .facts__body { display: flex; flex-direction: column; min-width: 0; }
+  .facts__label {
+    font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-muted); font-weight: 600;
+  }
+  .facts__value {
+    font-family: var(--font-display); font-weight: 600; font-size: 0.98rem;
+    color: var(--oak);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Amenities */
+  .amen {
+    list-style: none; margin: 0 0 var(--s-5); padding: 0;
+    display: grid; gap: var(--s-2) var(--s-5);
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) { .amen { grid-template-columns: repeat(2, 1fr); } }
+  .amen li {
+    display: flex; align-items: flex-start; gap: var(--s-2);
+    margin: 0; font-size: var(--t-small);
+  }
+  .amen :global(.ic) { width: 1rem; height: 1rem; color: var(--canopy); flex: none; margin-top: 0.28rem; }
+
+  .policy { margin: 0; }
+  .policy__row { padding: var(--s-4) 0; border-top: 1px solid var(--limestone); }
+  .policy dt {
+    display: flex; align-items: center; gap: var(--s-2);
+    font-family: var(--font-display); font-weight: 600;
+    font-size: var(--t-small);
+    margin-bottom: var(--s-2); color: var(--oak);
+  }
+  .policy dt :global(.ic) { width: 1rem; height: 1rem; color: var(--brick); }
+  .policy dd { margin: 0; font-size: var(--t-small); color: var(--ink-muted); max-width: var(--measure); }
+
+  /* Unit rows */
+  .utable { display: grid; gap: var(--s-3); }
+  .urow {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: center;
+    padding: var(--s-3);
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-sm);
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+  .urow:hover { box-shadow: var(--sh-lg); transform: translateY(-2px); }
+  @media (min-width: 640px) {
+    .urow { grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: var(--s-4); padding: var(--s-4); }
+  }
+  .urow__media { display: block; border-radius: var(--radius-sm); overflow: hidden; }
+  .urow__body { min-width: 0; }
+  .urow__name { font-size: 1.05rem; margin-bottom: var(--s-2); }
+  .urow__name a {
+    color: var(--oak); text-decoration: none;
+    display: inline-block; padding: 0.6rem 0; margin: -0.6rem 0;
+  }
+  .urow__name a:hover { color: var(--brick); }
+  .urow__specs { gap: var(--s-3); }
+
+  .urow__side {
+    grid-column: 1 / -1;
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--limestone);
+  }
+  @media (min-width: 640px) {
+    .urow__side {
+      grid-column: auto;
+      flex-direction: column; align-items: flex-end; gap: var(--s-1);
+      padding-top: 0; border-top: 0; text-align: right;
+    }
+  }
+  .urow__rent {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: 1.15rem; color: var(--brick);
+  }
+  .urow__rent small { font-size: 0.65em; font-weight: 500; color: var(--ink-muted); }
+  .urow__rent--call { font-size: 0.85rem; color: var(--ink-muted); font-weight: 600; }
+  .urow__where { font-size: var(--t-xs); color: var(--ink-muted); margin: -0.25rem 0 var(--s-2); }
+  .urow__date { font-size: var(--t-xs); color: var(--ink-muted); }
+</style>

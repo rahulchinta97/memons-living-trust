@@ -1,0 +1,109 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import MobileCallBar from '../components/MobileCallBar.astro';
+import { office, safeText } from '../data/communities.js';
+
+const {
+  title: rawTitle,
+  description: rawDescription,
+  ogImage = '/images/og/default.svg',
+  jsonLd = null,
+  transparentHeader = false,
+} = Astro.props;
+
+/*
+ * Astro escapes body text but leaves `<` and `>` raw inside attribute values,
+ * so an angle bracket in a property name would break out of <title> or
+ * content="" and corrupt the markup. Since this content is editable through
+ * /admin/ by a non-technical user, sanitise at this single choke point rather
+ * than trusting every call site.
+ */
+const title = safeText(rawTitle);
+const description = safeText(rawDescription);
+
+/*
+ * JSON-LD is written into a raw <script> block, so a literal "</script>" in
+ * any string value would terminate the block early and dump the rest of the
+ * schema into the page as visible text. Escaping the angle brackets keeps the
+ * JSON valid (< is legal JSON) while making it impossible to close the
+ * tag. Also escapes U+2028/U+2029, which are literal newlines to a JS parser.
+ */
+function jsonLdSafe(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImageUrl = new URL(ogImage, Astro.site).href;
+
+// LocalBusiness runs on every page — it describes the office, not the page.
+const localBusiness = {
+  '@context': 'https://schema.org',
+  '@type': 'RealEstateAgent',
+  name: office.name,
+  image: new URL('/images/og/default.svg', Astro.site).href,
+  '@id': Astro.site.href,
+  url: Astro.site.href,
+  telephone: office.phones[0],
+  faxNumber: office.fax,
+  email: office.emails[0],
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: office.address,
+    addressLocality: office.city,
+    addressRegion: office.stateShort,
+    postalCode: office.zip,
+    addressCountry: 'US',
+  },
+  areaServed: { '@type': 'City', name: 'Pasadena, Texas' },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:site_name" content={office.name} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <meta name="theme-color" content="#0c3054" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
+    />
+
+    <script type="application/ld+json" set:html={jsonLdSafe(localBusiness)} />
+    {jsonLd && <script type="application/ld+json" set:html={jsonLdSafe(jsonLd)} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <SiteHeader transparent={transparentHeader} />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter />
+    <MobileCallBar />
+  </body>
+</html>

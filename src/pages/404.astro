@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { office, telHref } from '../data/communities.js';
+---
+
+<BaseLayout
+  title="Page not found — Memons Living Trust"
+  description="That page does not exist. Browse every Memons Living Trust property or call the office at 713-557-7547."
+>
+  <PageHero
+    eyebrow="404"
+    title="That page is not here"
+    lead="The link may be old, or a unit that was listed has been rented."
+    crumbs={[{ href: '/', label: 'Home' }, { label: 'Not found' }]}
+  />
+
+  <section class="section">
+    <div class="wrap nf">
+      <p>Two things that will work from here:</p>
+      <div class="nf__actions">
+        <a class="btn btn--primary" href="/availability">See everything available now</a>
+        <a class="btn btn--call" href={telHref(office.phones[0])}>
+          <Icon name="phone" class="ic" /> Call {office.phones[0]}
+        </a>
+        <a class="btn btn--quiet" href="/communities">Browse every property</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  .nf__actions :global(.ic) { width: 1rem; height: 1rem; }
+</style>

@@ -1,0 +1,104 @@
+# =============================================================================
+# Memons Living Trust — Apache configuration for Hostinger shared hosting
+# =============================================================================
+# Upload this to public_html/ alongside index.html. It is a hidden file:
+# switch on "show hidden files" in the hPanel File Manager or your FTP client,
+# or it will look like it never uploaded.
+# =============================================================================
+
+# --- Custom error pages ------------------------------------------------------
+# Without this Hostinger serves its own generic 404 instead of the site's.
+ErrorDocument 404 /404.html
+
+# --- Pretty URLs -------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Force HTTPS. Comment this out until the SSL certificate is issued,
+  # otherwise the first visitors hit a redirect loop to a broken certificate.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+  # Never rewrite a request that already points at a real file or directory.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # /communities/enchanted-oaks-townhouses  ->  .../index.html
+  # The build emits directories with an index.html inside, so a request without
+  # a trailing slash must still find it. Both forms therefore work.
+  RewriteRule ^(.+?)/?$ $1/index.html [L]
+</IfModule>
+
+# --- Directory listing -------------------------------------------------------
+# Never expose a bare file listing if an index is missing.
+Options -Indexes
+
+# --- Compression -------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE application/json application/ld+json
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# --- Browser caching ---------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Hashed asset filenames change whenever the content changes, so they can be
+  # cached hard. Astro emits these under /_astro/.
+  <FilesMatch "\.(css|js)$">
+    ExpiresDefault "access plus 1 year"
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Images and fonts: long, but not immutable — the filenames are stable, so a
+  # replaced photo needs to be picked up within a reasonable window.
+  ExpiresByType image/svg+xml            "access plus 1 month"
+  ExpiresByType image/png                "access plus 1 month"
+  ExpiresByType image/jpeg               "access plus 1 month"
+  ExpiresByType image/webp               "access plus 1 month"
+  ExpiresByType font/woff2               "access plus 1 year"
+
+  # HTML must revalidate, or a client's edit stays invisible to returning
+  # visitors until their cache expires.
+  ExpiresByType text/html                "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # data.json is written by the admin panel and read by the site. It must never
+  # be cached, or an edit will not appear until the browser cache expires.
+  <FilesMatch "data\.json$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  </FilesMatch>
+
+  # --- Security headers ------------------------------------------------------
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# --- Protect the data directory ---------------------------------------------
+# The site reads /data/data.json over HTTP, so that file stays public, but the
+# backups written on every admin save must not be browsable.
+<IfModule mod_rewrite.c>
+  RewriteRule ^data/backups/ - [F,L]
+</IfModule>
+
+# Block dotfiles and editor leftovers that should never have been uploaded.
+<FilesMatch "^\.|\.(bak|config|sql|fla|psd|ini|log|sh|inc|swp|dist|env)$">
+  Require all denied
+</FilesMatch>
+
+# Keep the admin's own PHP includes from being requested directly.
+<FilesMatch "^(lib|header|footer)\.php$">
+  Require all denied
+</FilesMatch>

@@ -1,0 +1,235 @@
+---
+/*
+ * Photo-led property card — the workhorse of the portal layout.
+ * Big image, price badge over the photo, icon spec row, hover lift.
+ * Used for communities (mode="community") and units (mode="unit").
+ */
+import Icon from './Icon.astro';
+import { formatRent, formatDate, STATUS_LABEL } from '../data/communities.js';
+
+/*
+ * headingLevel lets the page place the card at the right depth. On a listing
+ * page the cards sit directly under the <h1>, so they must be <h2> — jumping
+ * straight to <h3> skips a level and fails WCAG heading-order checks.
+ */
+const { mode = 'community', community, unit, headingLevel = 3 } = Astro.props;
+const Heading = `h${headingLevel}`;
+
+const isUnit = mode === 'unit';
+const href = isUnit
+  ? `/communities/${unit.communitySlug}/units`
+  : `/communities/${community.slug}`;
+
+const img = isUnit
+  ? (unit.photos?.[0]?.src ?? unit.floorPlanImage)
+  : community.heroImage;
+const alt = isUnit
+  ? (unit.photos?.[0]?.alt ?? unit.floorPlanAlt)
+  : community.heroAlt;
+
+const title = isUnit ? unit.floorPlanName : community.name;
+// A house unit carries its own city; a floor plan borrows the community's.
+const place = isUnit
+  ? (unit.streetCity ?? `${unit.communityShortName} · ${unit.neighborhood}`)
+  : `${community.neighborhood} · ${community.city}, ${community.state} ${community.zip}`;
+
+// Rent may be null (price on application). Everything below degrades to
+// "Call for rent" rather than printing an invented figure.
+const unitHasRent = isUnit && typeof unit.rent === 'number';
+const cmtyHasRent = !isUnit && typeof community.rentMin === 'number';
+const hasSpecs = isUnit && typeof unit.bedrooms === 'number';
+---
+
+<article
+  class="pc"
+  data-unit={isUnit ? '' : undefined}
+  data-card={!isUnit ? '' : undefined}
+  data-beds={isUnit ? unit.bedrooms : community.bedsAll?.join(',')}
+  data-rent={isUnit ? unit.rent : community.rentMin}
+  data-rent-min={!isUnit ? community.rentMin : undefined}
+  data-rent-by-bed={!isUnit ? community.rentByBed : undefined}
+  data-date={isUnit ? (unit.availableDate ?? '') : undefined}
+  data-community={isUnit ? unit.communitySlug : undefined}
+  data-status={isUnit ? unit.status : undefined}
+>
+  <a class="pc__media" href={href} tabindex="-1" aria-hidden="true">
+    <span class="ph ph--3x2">
+      <img
+        src={img}
+        alt=""
+        width="1200"
+        height="800"
+        loading="lazy"
+        decoding="async"
+        sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw"
+      />
+    </span>
+
+    {isUnit ? (
+      <span class={`badge badge--${unit.status} pc__status`}>{STATUS_LABEL[unit.status]}</span>
+    ) : (
+      community.openCount > 0 && (
+        <span class="badge badge--available pc__status">{community.openCount} open now</span>
+      )
+    )}
+
+    <span class={`pc__price data ${(isUnit ? unitHasRent : cmtyHasRent) ? '' : 'pc__price--call'}`}>
+      {isUnit
+        ? (unitHasRent ? <>{formatRent(unit.rent)}<small>/mo</small></> : 'Call for rent')
+        : (cmtyHasRent ? <>From {formatRent(community.rentMin)}<small>/mo</small></> : 'Call for rent')}
+    </span>
+  </a>
+
+  <div class="pc__body">
+    <Heading class="pc__title"><a href={href}>{title}</a></Heading>
+    <p class="pc__place">
+      <Icon name="pin" class="ic" />
+      {place}
+    </p>
+
+    <ul class="specs pc__specs">
+      {isUnit ? (
+        hasSpecs ? (
+          <>
+            <li><Icon name="bed" /> <b>{unit.bedrooms}</b> bed</li>
+            <li><Icon name="bath" /> <b>{unit.bathrooms}</b> bath</li>
+            <li><Icon name="area" /> <b>{unit.squareFeet.toLocaleString('en-US')}</b> sq ft</li>
+          </>
+        ) : (
+          <li><Icon name="phone" /> <b>Call for size and layout</b></li>
+        )
+      ) : (
+        <>
+          <li>
+            <Icon name="bed" />
+            <b>{community.bedsLabel ?? 'Varies'}</b>
+          </li>
+          <li>
+            <Icon name="area" /> <b>{community.units.length}</b>
+            {community.isHouseCollection ? ' houses' : ' plans'}
+          </li>
+          <li><Icon name="key" /> <b>{community.openCount}</b> open</li>
+        </>
+      )}
+    </ul>
+
+    <div class="pc__foot">
+      {isUnit ? (
+        <span class="pc__note">
+          {unit.status === 'available' && unit.availableDate
+            ? `Move in ${formatDate(unit.availableDate)}`
+            : unit.status === 'coming-soon' && unit.availableDate
+              ? `Expected ${formatDate(unit.availableDate)}`
+              : 'Ask about the waiting list'}
+        </span>
+      ) : (
+        <span class="pc__note">{community.tagline}</span>
+      )}
+      <a class="pc__more" href={href}>
+        {isUnit
+          ? (unit.streetCity ? 'See house' : 'See plan')
+          : 'View community'} <Icon name="arrow" class="ic" />
+      </a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .pc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--sh-card);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+  .pc:hover { transform: translateY(-4px); box-shadow: var(--sh-xl); }
+
+  .pc__media { position: relative; display: block; }
+  .pc__media .ph img { transition: transform 400ms ease; }
+  .pc:hover .pc__media .ph img { transform: scale(1.04); }
+
+  .pc__status { position: absolute; top: var(--s-3); left: var(--s-3); }
+
+  .pc__price {
+    position: absolute;
+    bottom: var(--s-3);
+    left: var(--s-3);
+    background: var(--signal);
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--t-price);
+    line-height: 1;
+    padding: 0.5rem 0.8rem;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--sh-md);
+  }
+  .pc__price small { font-size: 0.65em; font-weight: 500; opacity: 0.9; }
+  /* No published rent: quieter treatment so it does not read as a price. */
+  .pc__price--call { background: var(--oak); font-size: 0.95rem; }
+
+  .pc__body {
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .pc__title { font-size: 1.15rem; margin-bottom: var(--s-2); }
+  /* Padded to a comfortable tap height on mobile without shifting the layout:
+     the negative margin cancels the extra box. */
+  .pc__title a {
+    color: var(--oak); text-decoration: none;
+    display: inline-block; padding: 0.55rem 0; margin: -0.55rem 0;
+  }
+  .pc__title a:hover { color: var(--brick); }
+
+  .pc__place {
+    display: flex; align-items: center; gap: 0.35rem;
+    font-size: var(--t-xs);
+    color: var(--ink-muted);
+    margin-bottom: var(--s-3);
+  }
+  .pc__place :global(.ic) { width: 0.95rem; height: 0.95rem; color: var(--brick); flex: none; }
+
+  .pc__specs {
+    padding-block: var(--s-3);
+    border-top: 1px solid var(--limestone);
+    border-bottom: 1px solid var(--limestone);
+    margin-bottom: var(--s-3);
+    gap: var(--s-3);
+  }
+
+  .pc__foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .pc__note {
+    font-size: var(--t-xs);
+    color: var(--ink-muted);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pc__more {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    font-family: var(--font-display);
+    font-size: var(--t-xs); font-weight: 600;
+    color: var(--brick);
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 0.7rem 0;      /* tap target without shifting the baseline */
+    margin: -0.7rem 0;
+  }
+  .pc__more:hover { color: var(--brick-bright); }
+  .pc__more :global(.ic) { width: 0.9rem; height: 0.9rem; transition: transform 160ms ease; }
+  .pc__more:hover :global(.ic) { transform: translateX(2px); }
+</style>

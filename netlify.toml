@@ -1,0 +1,53 @@
+# =============================================================================
+# Netlify configuration — for TESTING and client preview
+# =============================================================================
+# The production target is Hostinger, which uses public/.htaccess instead.
+# This file is what Netlify reads; .htaccess is ignored there.
+#
+# IMPORTANT: Netlify does not run PHP, so on this host:
+#   - /admin/ will NOT work (it is PHP). Admin editing is Hostinger-only.
+#   - send-inquiry.php will NOT run. The contact form uses Netlify Forms
+#     instead — see the data-netlify attribute in src/pages/contact.astro.
+# =============================================================================
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# --- Security headers (the .htaccess equivalents) ---------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# Hashed filenames never change content, so cache them hard.
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+# HTML must revalidate so edits appear immediately.
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# --- Redirects ---------------------------------------------------------------
+# The PHP admin cannot run here. Say so plainly rather than serving a 404 that
+# looks like the site is broken.
+[[redirects]]
+  from = "/admin/*"
+  to = "/admin-unavailable.html"
+  status = 200
+  force = true

@@ -1,0 +1,378 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import {
+  communities,
+  formatRent,
+  office,
+  telHref,
+} from '../data/communities.js';
+
+// Every unit across every property, tagged with its parent. The page renders
+// all of them and the status filter decides what is on screen — that way
+// "Occupied" and "Coming soon" are browsable, not just "Available".
+const units = communities.flatMap((c) =>
+  c.units.map((u) => ({
+    ...u,
+    communitySlug: c.slug,
+    communityName: c.name,
+    communityShortName: c.shortName,
+    neighborhood: c.neighborhood,
+  }))
+);
+
+const counts = {
+  all: units.length,
+  available: units.filter((u) => u.status === 'available').length,
+  'coming-soon': units.filter((u) => u.status === 'coming-soon').length,
+  occupied: units.filter((u) => u.status === 'occupied').length,
+};
+
+const rents = units
+  .filter((u) => u.status === 'available' && typeof u.rent === 'number')
+  .map((u) => u.rent);
+const low = rents.length ? formatRent(Math.min(...rents)) : null;
+const high = rents.length ? formatRent(Math.max(...rents)) : null;
+const bedOptions = [...new Set(
+  units.map((u) => u.bedrooms).filter((b) => typeof b === 'number')
+)].sort((a, b) => a - b);
+
+/*
+ * Only offer a filter that can actually narrow the list.
+ *
+ * Units with no published rent or bedroom count are deliberately exempt from
+ * those filters (hiding a home because it has no price would mean a renter
+ * never learns it exists). But when NO unit has a price — which is the case
+ * today, since every home reads "Call for rent" — the exemption applies to
+ * everything and the dropdown becomes a control that visibly does nothing.
+ * Offering a dead control is worse than offering none.
+ */
+const anyPriced = units.some((u) => typeof u.rent === 'number');
+const anyBeds = bedOptions.length > 0;
+---
+
+<BaseLayout
+  title="Units available now — Memons Living Trust, Pasadena TX"
+  description={`${units.length} rental units open right now across ${communities.length} Memons Living Trust properties in Pasadena, Deer Park and La Porte${low ? `, ${low} to ${high} a month` : ''}. Sort by rent, bedrooms or move-in date. Call ${office.phones[0]}.`}
+>
+  <PageHero
+    eyebrow="Availability"
+    title={`${counts.available} units you can move into`}
+    lead={`Every home across all ${communities.length} properties, with what is open right now shown first. Switch to Occupied to see the full portfolio and ask about a waiting list.`}
+    crumbs={[{ href: '/', label: 'Home' }, { label: 'Availability' }]}
+  />
+
+  <section class="section">
+    <div class="wrap">
+      <!-- Status tabs. Available is the default because that is what a renter
+           is here for, but occupied homes stay reachable. -->
+      <div class="stabs" role="group" aria-label="Filter by availability">
+        <button type="button" class="stabs__btn is-on" data-status="available" aria-pressed="true">
+          Available now <span class="stabs__n data">{counts.available}</span>
+        </button>
+        <button type="button" class="stabs__btn" data-status="coming-soon" aria-pressed="false">
+          Coming soon <span class="stabs__n data">{counts['coming-soon']}</span>
+        </button>
+        <button type="button" class="stabs__btn" data-status="occupied" aria-pressed="false">
+          Occupied <span class="stabs__n data">{counts.occupied}</span>
+        </button>
+        <button type="button" class="stabs__btn" data-status="all" aria-pressed="false">
+          All homes <span class="stabs__n data">{counts.all}</span>
+        </button>
+      </div>
+
+      <form class="fbar" aria-label="Filter and sort units">
+        <div class="fbar__field">
+          <label for="s-community">Community</label>
+          <select id="s-community" class="input">
+            <option value="any">All properties</option>
+            {communities.map((c) => <option value={c.slug}>{c.shortName}</option>)}
+          </select>
+        </div>
+
+        <div class="fbar__field" hidden={!anyBeds}>
+          <label for="s-beds">Bedrooms</label>
+          <select id="s-beds" class="input">
+            <option value="any">Any</option>
+            {bedOptions.map((b) => <option value={b}>{b} bedroom{b === 1 ? '' : 's'}</option>)}
+          </select>
+        </div>
+
+        <div class="fbar__field" hidden={!anyPriced}>
+          <label for="s-max">Most I want to pay</label>
+          <select id="s-max" class="input">
+            <option value="any">Any rent</option>
+            <option value="1100">Up to $1,100</option>
+            <option value="1300">Up to $1,300</option>
+            <option value="1500">Up to $1,500</option>
+            <option value="1800">Up to $1,800</option>
+          </select>
+        </div>
+
+        <div class="fbar__field">
+          <label for="s-sort">Sort by</label>
+          {/* Only offer sorts the data can actually satisfy. Sorting by a
+              rent nobody has published just reshuffles nothing. */}
+          <select id="s-sort" class="input">
+            <option value="date-asc">Move-in date, soonest first</option>
+            {anyPriced && <option value="rent-asc">Rent, lowest first</option>}
+            {anyPriced && <option value="rent-desc">Rent, highest first</option>}
+            {anyBeds && <option value="beds-asc">Bedrooms, fewest first</option>}
+            {anyBeds && <option value="beds-desc">Bedrooms, most first</option>}
+          </select>
+        </div>
+
+        <button type="button" class="btn btn--quiet" id="s-reset">Clear filters</button>
+
+        <p class="fbar__count" role="status" aria-live="polite" id="av-count">
+          Showing all {counts.available} available units
+        </p>
+      </form>
+
+      <ul class="grid grid--3" id="av-list">
+        {units.map((u) => (
+          <li><PropertyCard mode="unit" unit={u} headingLevel={2} /></li>
+        ))}
+      </ul>
+
+      <div class="empty card" id="av-empty" hidden>
+        <h2>Nothing here matches that</h2>
+        <p>
+          Availability moves week to week, and units are often taken before they
+          reach this page. Here is what actually works:
+        </p>
+        <ul>
+          <li>
+            <strong>Call the office at
+            <a class="data" href={telHref(office.phones[0])}>{office.phones[0]}</a>.</strong>
+            They know what notice has been given for next month, which is never
+            on this page yet.
+          </li>
+          {anyPriced && (
+            <li>Raise the rent ceiling one step — several homes sit just over a round number.</li>
+          )}
+          {anyBeds && (
+            <li>Widen the bedroom count — a larger home at another property may cost less.</li>
+          )}
+          <li>
+            Switch the property filter back to <strong>All properties</strong>, or
+            try the <a href="/communities">full list of properties</a>.
+          </li>
+        </ul>
+        <div class="empty__actions">
+          <button type="button" class="btn btn--quiet" id="av-clear">Clear filters</button>
+          <a class="btn btn--call" href={telHref(office.phones[0])}>
+            <Icon name="phone" class="ic" /> Call the office
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const list = document.getElementById('av-list');
+  const cmty = document.getElementById('s-community');
+  const beds = document.getElementById('s-beds');
+  const max = document.getElementById('s-max');
+  const sort = document.getElementById('s-sort');
+  const count = document.getElementById('av-count');
+  const empty = document.getElementById('av-empty');
+
+  const cards = [...list.querySelectorAll('[data-unit]')];
+  const items = cards.map((c) => c.closest('li'));
+  const statusBtns = [...document.querySelectorAll('[data-status]')];
+
+  // Available first — that is what someone lands here for.
+  let status = 'available';
+
+  const STATUS_WORD = {
+    available: 'available',
+    'coming-soon': 'coming soon',
+    occupied: 'occupied',
+    all: '',
+  };
+
+  function apply() {
+    const c = cmty.value;
+    const b = beds.value;
+    const m = max.value;
+    // Denominator is the pool for the chosen status, not the whole portfolio,
+    // so "3 of 15" always refers to something the visitor can see.
+    const total = cards.filter(
+      (card) => status === 'all' || card.dataset.status === status
+    ).length;
+    let shown = 0;
+
+    cards.forEach((card, i) => {
+      // Units with no published rent/bedrooms (price on application) stay
+      // visible under bedroom and price filters — a renter should still see
+      // them and call. The community filter still applies.
+      const noBeds = !card.dataset.beds;
+      const noRent = !card.dataset.rent;
+      const okStatus = status === 'all' || card.dataset.status === status;
+      const okCmty = c === 'any' || card.dataset.community === c;
+      const okBeds = noBeds || b === 'any' || card.dataset.beds === b;
+      const okRent = noRent || m === 'any' || Number(card.dataset.rent) <= Number(m);
+      const show = okStatus && okCmty && okBeds && okRent;
+      items[i].hidden = !show;
+      if (show) shown += 1;
+    });
+
+    // Sort by reordering the list items. Small list, so this stays cheap.
+    const [key, dir] = sort.value.split('-');
+    const sorted = [...items].sort((a, b2) => {
+      const ca = a.querySelector('[data-unit]');
+      const cb = b2.querySelector('[data-unit]');
+      let av, bv;
+      // Unpriced/unspecified units sort to the end in either direction rather
+      // than being treated as 0 and jumping to the top of a cheapest-first list.
+      const MISSING = Number.POSITIVE_INFINITY;
+      if (key === 'rent') {
+        av = ca.dataset.rent ? Number(ca.dataset.rent) : MISSING;
+        bv = cb.dataset.rent ? Number(cb.dataset.rent) : MISSING;
+      } else if (key === 'beds') {
+        av = ca.dataset.beds ? Number(ca.dataset.beds) : MISSING;
+        bv = cb.dataset.beds ? Number(cb.dataset.beds) : MISSING;
+      } else {
+        av = ca.dataset.date || '9999-12-31';
+        bv = cb.dataset.date || '9999-12-31';
+      }
+      if (av === MISSING && bv === MISSING) return 0;
+      if (av === MISSING) return 1;
+      if (bv === MISSING) return -1;
+      if (av < bv) return dir === 'asc' ? -1 : 1;
+      if (av > bv) return dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+    sorted.forEach((el) => list.appendChild(el));
+
+    const word = STATUS_WORD[status];
+    const noun = word ? `${word} units` : 'homes';
+    // Say "N of M" only when something was actually excluded. Selecting a
+    // dropdown that happens to exclude nothing should still read "all M".
+    count.textContent = shown < total
+      ? `Showing ${shown} of ${total} ${noun}`
+      : `Showing all ${total} ${noun}`;
+    empty.hidden = shown !== 0;
+  }
+
+  statusBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      status = btn.dataset.status;
+      statusBtns.forEach((b2) => {
+        const on = b2.dataset.status === status;
+        b2.classList.toggle('is-on', on);
+        b2.setAttribute('aria-pressed', String(on));
+      });
+      apply();
+    });
+  });
+
+  function clear() {
+    cmty.value = 'any';
+    beds.value = 'any';
+    max.value = 'any';
+    // Status is deliberately left alone — clearing the dropdowns should not
+    // yank someone off the Occupied tab they chose.
+    apply();
+  }
+
+  [cmty, beds, max, sort].forEach((el) => el.addEventListener('change', apply));
+  document.getElementById('s-reset').addEventListener('click', clear);
+  document.getElementById('av-clear').addEventListener('click', clear);
+
+  // Accept filters handed over from the home page hero search.
+  const q = new URLSearchParams(location.search);
+  const preset = (el, val, allowAny) => {
+    if (!val) return false;
+    if (allowAny && val === 'any') return false;
+    if ([...el.options].some((o) => o.value === val)) { el.value = val; return true; }
+    return false;
+  };
+  preset(cmty, q.get('community'), true);
+  preset(beds, q.get('beds'), true);
+  preset(max, q.get('max'), true);
+
+  // Deep link: /availability?status=occupied
+  const wantStatus = q.get('status');
+  if (wantStatus && Object.prototype.hasOwnProperty.call(STATUS_WORD, wantStatus)) {
+    status = wantStatus;
+    statusBtns.forEach((b2) => {
+      const on = b2.dataset.status === status;
+      b2.classList.toggle('is-on', on);
+      b2.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  // Always run once: the markup renders every unit, and this applies the
+  // default "available" status before the visitor sees the list.
+  apply();
+</script>
+
+<style>
+  .stabs {
+    display: flex; flex-wrap: wrap; gap: var(--s-2);
+    margin-bottom: var(--s-4);
+  }
+  .stabs__btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: var(--font-display);
+    font-size: var(--t-small); font-weight: 600;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--limestone-deep);
+    border-radius: var(--radius-pill);
+    padding: 0.6rem 1rem;
+    min-height: 46px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .stabs__btn:hover { background: var(--haze); }
+  .stabs__btn.is-on { background: var(--oak); border-color: var(--oak); color: #fff; }
+  .stabs__n {
+    font-size: 0.78rem; font-weight: 700;
+    background: var(--haze-deep); color: var(--ink);
+    border-radius: var(--radius-pill);
+    padding: 0.1rem 0.45rem;
+  }
+  .stabs__btn.is-on .stabs__n { background: rgba(255,255,255,0.22); color: #fff; }
+
+  .fbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4);
+    align-items: end;
+    background: var(--white);
+    border: 1px solid var(--limestone);
+    border-radius: var(--radius);
+    box-shadow: var(--sh-card);
+    padding: var(--s-4);
+    margin-bottom: var(--s-6);
+  }
+  .fbar__field { flex: 1 1 10rem; min-width: 0; }
+  .fbar__field label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--t-label); font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: var(--s-2);
+  }
+  .fbar__count {
+    flex: 1 1 100%;
+    margin: 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--limestone);
+    font-size: var(--t-small); font-weight: 600;
+    color: var(--ink-muted);
+    max-width: none;
+  }
+
+  .empty { padding: var(--s-5); margin-top: var(--s-5); }
+  .empty h2 { font-size: var(--t-heading); }
+  .empty__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  .empty__actions :global(.ic) { width: 1rem; height: 1rem; }
+</style>
